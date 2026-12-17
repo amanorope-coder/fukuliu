@@ -337,3 +337,13 @@ Supabase（無料tier）を使って全ユーザーが同じカウントを見�
 - トップの NEWS の下。外のニュース・おすすめのニュースへのリンクとサムネ。`currents/manifest.json`（`id` / `url` / `title` / `source` 媒体名 / `date` / `comment` ひとこと / `image`・`imageX`・`imageY`）、画像は `currents/images/`
 - 記事メーカー（`tools/submit.html`）の「🔗 CURRENTS」タブで追加・修正・削除
 - 並びは日付の新しい順（同じ日はあとから足したもの）。3件以上なら新しい2件のほかは「ほか N 件」（`<details>`）にまとめる。1件もないときは欄ごと出さない
+
+## 15. ちゃんすシアター（アニメーション企画・2026-12 追加）
+
+- アニメーター・朴蒼樹の企画。要件の詳細は `docs/chance-theater.md`
+- `projects/manifest.json` の `type: "theater"`（id `chance`）。トップの企画層では横いっぱいの「映画館のカード」になる（ふだんは暗く、カーソル／スマホは画面に入ると明かりがつき、最新の上映作がスクリーンに映る）
+- ロビー `projects/chance.html`：吹抜屋台ふうの回廊（右斜め上へ）にシアターの扉が並ぶ。新しい作品から THEATER 1, 2…（日付のない準備中が先頭）。数より多い古い作品は「過去の上映」
+- シアター `projects/chance/screen.html?w=作品のid`：スクリーンで YouTube を再生（押してから読み込む）、拡大・全画面、右下の「この作品の資料」から資料の一覧と大きく見る
+- データ `projects/chance/manifest.json`（`screens` シアターの数 / `channel` / `works`）。作品は `id` / `title` / `en` / `status`（showing・soon）/ `date` / `youtube` / `poster`・`posterX`・`posterY` / `place` / `duration` / `desc` / `credits` / `materials`（`kind`: drawing・storyboard・timesheet・study・other、`src` か `youtube`、`caption`、`w`・`h`）。画像は `projects/chance/images/`
+- 見た目とうごきは `projects/chance/chance.css` / `chance.js`（ロビーとシアター共通）
+- 記事メーカー（`tools/submit.html`）の「🎬 ちゃんすシアター」タブで作品・資料の追加・修正・削除と、シアターの数・チャンネルの設定

@@ -233,12 +233,64 @@
     //  企画層：projects/manifest.json の企画をカードで
     //    type: "series" … 連載（articles/manifest.json の series が企画の id の記事）
     //    type: "photos" … 写真の企画（projects/<id>/manifest.json の写真）
+    //    type: "theater" … ちゃんすシアター（projects/<id>/manifest.json の works）。横いっぱいの映画館のカード
     // ================================================================
+    function ytId(u) {
+        u = String(u || '').trim();
+        if (/^[\w-]{11}$/.test(u)) return u;
+        const m = u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);
+        return m ? m[1] : '';
+    }
+    // 映画館のカード：真っ暗な館内に、カーソルを合わせると明かりがつき、最新作がスクリーンに映る
+    function theaterCard(p, i) {
+        const data = state.photos[p.id] || {};
+        const works = (Array.isArray(data.works) ? data.works : []).filter(w => w && w.id && w.title)
+            .map((w, n) => ({ w, n, d: dkey(w.date) }))
+            .sort((a, b) => b.d.localeCompare(a.d) || b.n - a.n).map(x => x.w);
+        const showing = works.filter(w => w.status !== 'soon' && ytId(w.youtube));
+        const soon = works.filter(w => !showing.includes(w));
+        const top = showing[0];
+        let pic = '';
+        if (top) {
+            const id = ytId(top.youtube);
+            pic = top.poster
+                ? `<img src="${esc(top.poster)}" alt="" loading="lazy" style="object-position:${pos(top.posterX, top.posterY)}">`
+                : `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy">`;
+        }
+        const label = top ? `<b>NOW SHOWING</b><span>${esc(top.title)}</span>`
+            : soon[0] ? `<b>COMING SOON</b><span>${esc(soon[0].title)}</span>`
+            : `<b>COMING SOON</b>`;
+        const count = showing.length ? `上映中 ${showing.length}作` : '準備中';
+        return `<a class="pj pj--theater rv" ${href(p.url)} style="--rd:${(i % 2) * 0.08}s">
+                <span class="pj__media pj-cine${top ? ' has-pic' : ''}">
+                    <span class="pj-cine__beam"></span>
+                    <span class="pj-cine__screen">${pic}<span class="pj-cine__label">${label}</span></span>
+                    <span class="pj-cine__curtain pj-cine__curtain--l"></span><span class="pj-cine__curtain pj-cine__curtain--r"></span>
+                    <span class="pj-cine__seats"></span>
+                    <span class="pj__kind">ANIMATION</span><span class="pj__count">${count}</span>
+                </span>
+                <span class="pj-cine__tx">
+                    ${p.en ? `<span class="pj__en">${esc(p.en)}</span>` : ''}
+                    <span class="pj__t">${esc(p.title)}</span>
+                    ${p.desc ? `<span class="pj__x">${esc(p.desc)}</span>` : ''}
+                    <span class="pj__go">ENTER →</span>
+                </span>
+            </a>`;
+    }
+    let cineIO = null;
+    function watchTheater(box) {
+        // さわれない端末（スマホ）は、カードが画面に半分以上入ったら明かりをつける
+        if (!window.matchMedia || !matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
+        if (cineIO) cineIO.disconnect();
+        cineIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('is-lit', e.intersectionRatio >= 0.55)), { threshold: [0, 0.55, 1] });
+        box.querySelectorAll('.pj--theater').forEach(el => cineIO.observe(el));
+    }
     function renderProjects() {
         const box = $('#project-list');
         if (!box) return;
         const list = state.projects;
         box.innerHTML = list.length ? list.map((p, i) => {
+            if (p.type === 'theater') return theaterCard(p, i);
             let media, count;
             if (p.type === 'series') {
                 const eps = state.articles.filter(a => a.series === p.id);
@@ -262,6 +314,7 @@
                 <span class="pj__go">VIEW →</span>
             </a>`;
         }).join('') : '<p class="empty">準備中です。</p>';
+        watchTheater(box);
         afterRender();
     }
 
@@ -1011,6 +1064,8 @@
             renderProjects();
             state.projects.filter(p => p.type === 'photos').forEach(p =>
                 json(`projects/${p.id}/manifest.json`, []).then(ph => { state.photos[p.id] = Array.isArray(ph) ? ph : []; renderProjects(); }));
+            state.projects.filter(p => p.type === 'theater').forEach(p =>
+                json(`projects/${p.id}/manifest.json`, {}).then(d => { state.photos[p.id] = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; renderProjects(); }));
         });
 
         // トップの写真：設定と文章を当てて、写真の読み込みが済んでから見せる（最大2.5秒待つ）

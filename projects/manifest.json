@@ -18,5 +18,14 @@
     "desc": "毎日一枚、地図の代わりに。",
     "url": "projects/nichijo.html",
     "collabs": []
+  },
+  {
+    "id": "chance",
+    "type": "theater",
+    "title": "ちゃんすシアター",
+    "en": "CHANSU THEATER",
+    "desc": "アニメーター・朴蒼樹のアニメーション連載。さまざまな場所を舞台にしたショートアニメーションと、習作・絵コンテ・タイムシートまで、試行錯誤のすべてを上映する。",
+    "url": "projects/chance.html",
+    "collabs": []
   }
 ]

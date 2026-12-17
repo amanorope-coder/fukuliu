@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ちゃんすシアター — FUKURYU</title>
+    <meta name="description" content="アニメーター・朴蒼樹（Park Changsu）のアニメーション連載企画。さまざまな場所が舞台のショートアニメーションと、習作・ドローイング・絵コンテ・タイムシートまで、一人の若きアニメーターの試行錯誤のすべてを公開する。">
+    <meta property="og:title" content="ちゃんすシアター — FUKURYU">
+    <meta property="og:description" content="アニメーター・朴蒼樹（Park Changsu）のアニメーション連載企画。">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://fukuryu.art/fukuryu-logo.png">
+    <meta property="og:url" content="https://fukuryu.art/projects/chance.html">
+    <link rel="icon" type="image/x-icon" href="../favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Jost:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../article.css">
+    <link rel="stylesheet" href="chance/chance.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-4FLG1F6QJ6"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4FLG1F6QJ6');</script>
+</head>
+<!-- 企画「ちゃんすシアター」のロビー：シアターの扉が並ぶ回廊（吹抜屋台の平行な遠近法で、右斜め上へ伸びる）。
+     絵と上映案内は projects/chance/chance.js が projects/chance/manifest.json から描く。作品は記事メーカーの「🎬 ちゃんすシアター」タブで足す。
+     要件は docs/chance-theater.md -->
+<body class="ar-page cs-page" data-root="../">
+<main class="ar cs" data-kind="page" data-on="project" data-cs="lobby">
+    <section class="cs-lobby">
+        <div class="cs-lobby__in">
+            <header class="cs-lobby__head">
+                <p class="cs-crumb"><a href="../index.html#project">PROJECT</a><span>企画層 −20m</span></p>
+                <p class="cs-display" data-cs-en>CHANSU THEATER</p>
+                <h1 class="cs-name" data-cs-title>ちゃんすシアター</h1>
+                <p class="cs-lead">アニメーター・朴蒼樹のアニメーション連載。扉を押すと、上映が始まります。</p>
+            </header>
+            <div class="cs-hallway" id="cs-hallway"></div>
+        </div>
+    </section>
+
+    <section class="cs-sec cs-board-sec" aria-labelledby="cs-h-board">
+        <h2 class="cs-h" id="cs-h-board"><b>NOW SHOWING</b><span>上映案内</span></h2>
+        <ol class="cs-schedule" id="cs-schedule"><li class="cs-row is-empty">読み込み中…</li></ol>
+    </section>
+
+    <section class="cs-sec" id="cs-past" aria-labelledby="cs-h-past" hidden>
+        <h2 class="cs-h" id="cs-h-past"><b>ARCHIVE</b><span>過去の上映</span></h2>
+        <ul class="cs-past-list" id="cs-past-list"></ul>
+    </section>
+
+    <section class="cs-sec cs-about" aria-labelledby="cs-h-about">
+        <h2 class="cs-h" id="cs-h-about"><b>ABOUT</b><span>企画について</span></h2>
+        <p class="cs-about__x">アニメーター・朴蒼樹（Park Changsu）の手がけるアニメーション連載企画。さまざまな場所が舞台のショートアニメーションを制作・発表する場。完成作だけでなく、普通なら覗けない習作やドローイング、絵コンテ、タイムシートなども公開。一人の若きアニメーターの試行錯誤の全てを公開する。</p>
+        <p class="cs-about__by"><b>朴蒼樹</b>Park Changsu　アニメーター</p>
+        <a class="cs-btn" id="cs-channel" href="#" target="_blank" rel="noopener noreferrer" hidden>YouTube チャンネル ↗</a>
+        <div class="pj-tags" id="project-tags" data-project="chance"></div>
+    </section>
+</main>
+<script src="../article.js"></script>
+<script src="chance/chance.js"></script>
+</body>
+</html>
