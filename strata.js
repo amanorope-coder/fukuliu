@@ -153,8 +153,8 @@
     // ================================================================
     function renderSurface() {
         const items = streamItems();
-        // いちばん上は写真のあるものを優先（新しい3件の中から）
-        const li = Math.max(0, items.slice(0, 3).findIndex(x => x.im));
+        // いちばん上（大きい枠）は、いちばん新しいもの（写真がなければ文字の表紙）
+        const li = 0;
         const lead = items[li];
         const rest = items.filter((_, i) => i !== li).slice(0, 6);
         const box = $('#news-lead');
