@@ -123,6 +123,52 @@
         const minX = -T * u - m, maxX = (W + T + L * c) * u + m, minY = -(H + L * s) * u - m, maxY = 0.16 * u + m;
         const wide = () => `transform="scale(1.22 1)"`;   // 壁の字は少し横に広げて読みやすく
         const fit = (t, max) => { t = String(t || ''); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
+        // 重厚な赤い扉（ボタン留めの革張り・真鍮の縁・丸窓・押し板）。a=0 が蝶番、a=dw が合わせ目
+        const leaf = (dw, dh) => `
+            <rect class="cs-leaf" width="${dw}" height="${dh}" fill="url(#cs-red)"/>
+            <rect x=".045" y=".05" width="${(dw - 0.09).toFixed(3)}" height="${(dh - 0.24).toFixed(3)}" fill="url(#cs-tuft)"/>
+            <rect class="cs-trim" x=".03" y=".035" width="${(dw - 0.06).toFixed(3)}" height="${(dh - 0.07).toFixed(3)}"/>
+            <rect x=".03" y="${(dh - 0.17).toFixed(3)}" width="${(dw - 0.06).toFixed(3)}" height=".135" fill="url(#cs-brass)" opacity=".75"/>
+            <circle class="cs-win" cx="${(dw / 2).toFixed(3)}" cy=".36" r=".085"/>
+            <circle cx="${(dw / 2).toFixed(3)}" cy=".36" r=".085" fill="none" stroke="url(#cs-brass)" stroke-width=".028"/>
+            <rect x="${(dw - 0.11).toFixed(3)}" y="${(dh * 0.4).toFixed(3)}" width=".04" height="${(dh * 0.3).toFixed(3)}" rx=".02" fill="url(#cs-brass)"/>
+            <rect class="cs-leaf__shade" width="${dw}" height="${dh}"/>`;
+        // 通路から一段奥まった扉口（アルコーブ）。壁の面 x=0 に口をあけ、奥 x=-D に扉の面
+        const D = compact ? 0.17 : 0.2;
+        const DOOR = `matrix(${c * u} ${-s * u} 0 ${u} ${-D * u} ${-H * u})`;   // 扉の面（z, 上からの深さ t）
+        const alcove = (i, zs, img) => {
+            const z0 = zs + 0.14, z1 = zs + 1.72, tOp = 0.8, yOp = H - tOp;     // 壁の口
+            const fr = 0.09, tD = tOp + 0.12, dh = H - tD;                     // 扉の枠と扉の高さ
+            const a0 = z0 + D / c + fr, a1 = z1 - fr, dw = (a1 - a0) / 2;   // 斜めから見て手前の壁に隠れない位置に扉
+            const yD = H - tD;
+            return `
+                <clipPath id="cs-al${i}">${poly([P(0, 0, z0), P(0, 0, z1), P(0, yOp, z1), P(0, yOp, z0)], '')}</clipPath>
+                <clipPath id="cs-dw${i}">${poly([P(-D, 0, a0), P(-D, 0, a1), P(-D, yD, a1), P(-D, yD, a0)], '')}</clipPath>
+                <g clip-path="url(#cs-al${i})">
+                    <g transform="${DOOR}">
+                        <rect x="${z0 - 0.6}" y="0" width="${z1 - z0 + 1.2}" height="${H}" fill="#1d1415"/>
+                        <ellipse class="cs-alc" cx="${(z0 + z1) / 2}" cy="${tOp + 0.05}" rx=".85" ry=".75" fill="url(#cs-wash)"/>
+                        <rect x="${a0 - 0.05}" y="${tD - 0.07}" width="${a1 - a0 + 0.1}" height="${dh + 0.07}" fill="#120a0a"/>
+                    </g>
+                    <g clip-path="url(#cs-dw${i})"><g transform="${DOOR}">
+                        <rect x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}" fill="#070404"/>
+                        <rect class="cs-in" x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}" fill="url(#cs-inglow)"/>
+                        ${img ? `<image class="cs-glimpse" href="${esc(img)}" x="${(a0 + a1) / 2 - 0.3}" y="${tD + 0.22}" width=".6" height=".34" preserveAspectRatio="xMidYMid slice"/>` : ''}
+                        <g transform="translate(${a0} ${tD})"><g class="cs-door cs-door--l">${leaf(dw, dh)}</g></g>
+                        <g transform="translate(${a1} ${tD}) scale(-1 1)"><g class="cs-door cs-door--r">${leaf(dw, dh)}</g></g>
+                    </g></g>
+                    <g transform="${DOOR}"><rect class="cs-dframe" x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}"/></g>
+                    <g transform="${FLOOR}">
+                        <rect x="${-D}" y="${z0}" width="${D}" height="${z1 - z0}" fill="url(#cs-carpet)"/>
+                        <rect x="${-D}" y="${z0}" width="${D}" height="${z1 - z0}" fill="#000" fill-opacity=".4"/>
+                        <ellipse class="cs-spill" cx="${-D / 2}" cy="${(a0 + a1) / 2}" rx=".9" ry=".8" fill="url(#cs-pool)"/>
+                        <rect x="${-D}" y="${a0}" width=".035" height="${a1 - a0}" fill="url(#cs-brass)" opacity=".8"/>
+                    </g>
+                    ${poly([P(-D, 0, z1), P(0, 0, z1), P(0, yOp, z1), P(-D, yOp, z1)], 'fill="#140c0d"')}
+                    ${poly([P(-D, yOp, z1), P(0, yOp, z1), P(0, yOp - 0.05, z1), P(-D, yOp - 0.05, z1)], 'fill="#0c0708"')}
+                </g>
+                <g transform="${WALL}"><path class="cs-arch" d="M${z0 - 0.04} ${H} V${tOp - 0.04} H${z1 + 0.04} V${H}"/></g>`;
+        };
 
         let svg = `<svg class="cs-hw" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" role="img" aria-label="シアターの回廊。手前から THEATER 1 から ${n} まで並ぶ">
         <defs>
@@ -137,6 +183,14 @@
                 <stop offset="0" stop-color="#0b090a" stop-opacity="0"/><stop offset="1" stop-color="#0b090a" stop-opacity=".97"/>
             </linearGradient>
             <filter id="cs-glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <linearGradient id="cs-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e1b26"/><stop offset=".55" stop-color="#6c111b"/><stop offset="1" stop-color="#4a0a12"/></linearGradient>
+            <linearGradient id="cs-brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6630"/><stop offset=".5" stop-color="#e2bf78"/><stop offset="1" stop-color="#8a6630"/></linearGradient>
+            <pattern id="cs-tuft" width=".13" height=".17" patternUnits="userSpaceOnUse">
+                <path d="M0 .085 L.065 0 L.13 .085 L.065 .17Z" fill="none" stroke="#3a060c" stroke-width=".012"/>
+                <path d="M0 .085 L.065 0 L.13 .085" fill="none" stroke="#a8323d" stroke-opacity=".35" stroke-width=".006" transform="translate(0 .008)"/>
+                <circle cx=".065" cy="0" r=".012" fill="#d8b46c"/><circle cx="0" cy=".085" r=".012" fill="#d8b46c"/><circle cx=".13" cy=".085" r=".012" fill="#d8b46c"/><circle cx=".065" cy=".17" r=".012" fill="#d8b46c"/>
+            </pattern>
+            <radialGradient id="cs-inglow" cx=".5" cy=".78" r=".75"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".35" stop-color="#e0843c" stop-opacity=".85"/><stop offset="1" stop-color="#2a0806" stop-opacity=".95"/></radialGradient>
         </defs>`;
 
         // 床の厚み（手前の断面）・床・絨毯
@@ -176,15 +230,9 @@
                     ${img ? `<image href="${esc(img)}" x="${zs + 1.86}" y="1.04" width=".96" height=".56" preserveAspectRatio="xMidYMid slice" class="cs-poster"/>`
                           : `<g transform="translate(${zs + 2.34} 1.36)"><text class="cs-poster__none" ${wide()} text-anchor="middle" font-size=".085">COMING SOON</text></g>`}
                     ${w ? `<g transform="translate(${zs + 2.34} 1.86)"><text class="cs-ptitle" ${wide()} text-anchor="middle" font-size=".115">${esc(fit(w.title, 13))}</text></g>` : ''}
-                    <rect x="${zs + 0.33}" y=".96" width="1.24" height="${H - 0.96}" fill="#1a1110"/>
-                    <rect class="cs-leaf" x="${zs + 0.38}" y="1.02" width=".56" height="${H - 1.02}"/>
-                    <rect class="cs-leaf" x="${zs + 0.96}" y="1.02" width=".56" height="${H - 1.02}"/>
-                    <circle class="cs-win" cx="${zs + 0.66}" cy="1.42" r=".085"/>
-                    <circle class="cs-win" cx="${zs + 1.24}" cy="1.42" r=".085"/>
-                    <rect x="${zs + 0.87}" y="1.62" width=".03" height=".34" fill="#b08a55"/>
-                    <rect x="${zs + 1.0}" y="1.62" width=".03" height=".34" fill="#b08a55"/>
                     <rect x="${zs}" y="0" width="${B}" height="${H}" fill="#000" fill-opacity="0"/>
-                </g>`;
+                </g>
+                ${alcove(i, zs, img)}`;
             svg += w
                 ? `<a class="cs-th cs-th--${st}" href="${screenUrl(w, true)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</a>`
                 : `<g class="cs-th cs-th--empty" aria-label="${esc(label)}">${body}</g>`;

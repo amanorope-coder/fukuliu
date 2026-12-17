@@ -60,7 +60,21 @@ html:has(.cs-page) { background: var(--cs-bg); }
 .cs-poster { opacity: .82; transition: opacity .35s; }
 .cs-poster__none { fill: #6f6257; letter-spacing: .18em !important; }
 .cs-ptitle { fill: var(--cs-ink); font-family: var(--sans) !important; font-weight: 700 !important; letter-spacing: .04em !important; }
-.cs-leaf { fill: #4a2b25; stroke: #26160f; stroke-width: 1; vector-effect: non-scaling-stroke; transition: fill .35s; }
+.cs-leaf { stroke: #1e0508; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cs-trim { fill: none; stroke: #c9a25a; stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: .85; }
+.cs-leaf__shade { fill: #000; opacity: .28; transition: opacity .5s; }
+.cs-dframe { fill: none; stroke: #b8934f; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.cs-arch { fill: none; stroke: #6d5232; stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* 扉：カーソルを置くと内側へ開く（蝶番を軸に細くなって奥へ）。奥から明かりがこぼれる */
+.cs-door { transform: scaleX(1) skewY(0deg); transform-origin: 0 0; transition: transform .9s var(--ease); }
+.cs-in, .cs-glimpse, .cs-spill { opacity: 0; transition: opacity .7s var(--ease); }
+.cs-alc { opacity: .5; transition: opacity .5s; }
+a.cs-th:hover .cs-door, a.cs-th:focus-visible .cs-door { transform: scaleX(.16) skewY(-13deg); }
+a.cs-th:hover .cs-in, a.cs-th:focus-visible .cs-in { opacity: 1; }
+a.cs-th:hover .cs-glimpse, a.cs-th:focus-visible .cs-glimpse { opacity: .9; }
+a.cs-th:hover .cs-spill, a.cs-th:focus-visible .cs-spill { opacity: .9; }
+a.cs-th:hover .cs-alc, a.cs-th:focus-visible .cs-alc { opacity: 1; }
+a.cs-th:hover .cs-leaf__shade, a.cs-th:focus-visible .cs-leaf__shade { opacity: .45; }
 .cs-win { fill: #0b0808; stroke: #8a6a44; stroke-width: 1; vector-effect: non-scaling-stroke; transition: fill .35s; }
 .cs-pool { opacity: .55; transition: opacity .35s; }
 .cs-wash { opacity: .7; transition: opacity .35s; }
@@ -68,12 +82,12 @@ html:has(.cs-page) { background: var(--cs-bg); }
 .cs-th--empty { cursor: default; }
 .cs-th--empty .cs-sign__t { fill: #6b5a48; filter: none; }
 .cs-th--empty .cs-pool, .cs-th--empty .cs-wash { opacity: .22; }
-.cs-th--empty .cs-leaf { fill: #2c1c19; }
+.cs-th--empty .cs-leaf__shade { opacity: .55; }
+.cs-th--empty .cs-alc { opacity: .2; }
 .cs-th--soon .cs-pool { opacity: .38; }
 a.cs-th:hover .cs-pool, a.cs-th:focus-visible .cs-pool { opacity: 1; }
 a.cs-th:hover .cs-wash, a.cs-th:focus-visible .cs-wash { opacity: 1.6; }
 a.cs-th:hover .cs-win, a.cs-th:focus-visible .cs-win { fill: #ffcf8a; }
-a.cs-th:hover .cs-leaf, a.cs-th:focus-visible .cs-leaf { fill: #5a342c; }
 a.cs-th:hover .cs-poster, a.cs-th:focus-visible .cs-poster { opacity: 1; }
 a.cs-th:focus-visible .cs-sign { stroke: var(--cs-amber); stroke-width: 2.5; }
 
