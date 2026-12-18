@@ -735,7 +735,7 @@ Enter → 改行
         <div class="nm">
             <div class="nm__panel">
                 <h2 id="th-heading">ちゃんすシアターに作品を足す</h2>
-                <p class="note">作品は新しい順に THEATER 1, 2, 3… に入ります（日付のない「準備中」の作品がいちばん前）。シアターの数より多くなった古い作品は、ロビーの「過去の上映」に移ります。</p>
+                <p class="note">作品は新しい順に SCREEN 1, 2, 3… に入ります（日付のない「準備中」の作品がいちばん前）。シアターの数より多くなった古い作品は、ロビーの「過去の上映」に移ります。</p>
                 <div class="field"><label>題名</label><input type="text" id="th-title" maxlength="80" placeholder="例：鴨川の朝"></div>
                 <div class="nm__row">
                     <div class="field"><label>英題（任意）</label><input type="text" id="th-en" maxlength="80" placeholder="例：Morning at Kamo River"></div>
@@ -1476,7 +1476,7 @@ async function deleteCur(i) {
 // ═══════════════════════════════════════════════════════════
 //  企画「ちゃんすシアター」：projects/chance/manifest.json の { screens, channel, works:[…] }
 //  作品 { id, title, en, status, date, youtube, poster, posterX, posterY, place, duration, desc, credits, materials:[{ kind, src | youtube, caption, w, h }] }
-//  画像は projects/chance/images/ 。並び（THEATER 1, 2…）はロビーと同じ：日付のない準備中 → 日付の新しい順
+//  画像は projects/chance/images/ 。並び（SCREEN 1, 2…）はロビーと同じ：日付のない準備中 → 日付の新しい順
 // ═══════════════════════════════════════════════════════════
 const TH_DIR = 'projects/chance';
 const TH_KINDS = [['drawing', 'ドローイング'], ['storyboard', '絵コンテ'], ['timesheet', 'タイムシート'], ['study', '習作'], ['other', 'その他']];
@@ -1629,13 +1629,13 @@ function thListRender() {
         const st = thStatus(w), id = thYt(w.youtube);
         const im = w.poster ? mpSrc(w.poster) : id ? thThumb(id) : '';
         html += `<div class="th-item${th.editing === i ? ' is-editing' : ''}" onclick="editTheater(${i})">
-            <span class="th-item__no">${k < n ? `THEATER<b>${k + 1}</b>` : '過去'}</span>
+            <span class="th-item__no">${k < n ? `SCREEN<b>${k + 1}</b>` : '過去'}</span>
             <span class="th-item__im">${im ? `<img src="${escHTML(im)}" alt="" loading="lazy" style="object-position:${w.posterX ?? 50}% ${w.posterY ?? 50}%" onerror="mpRetry(this)" onload="mpLoaded(this)">` : ''}</span>
             <span><span class="th-item__t">${escHTML(w.title)}</span><span class="th-item__m">${st === 'showing' ? '<b>上映中</b>' : '準備中'}　${escHTML([w.date, (w.materials || []).length ? `資料 ${(w.materials || []).length}点` : ''].filter(Boolean).join('　'))}</span></span>
             <button class="cr-item__del" type="button" onclick="event.stopPropagation();deleteTheater(${i})">削除</button>
         </div>`;
     });
-    for (let k = rows.length; k < n; k++) html += `<p class="th-empty">THEATER ${k + 1}　空き（ロビーでは「準備中」）</p>`;
+    for (let k = rows.length; k < n; k++) html += `<p class="th-empty">SCREEN ${k + 1}　空き（ロビーでは「準備中」）</p>`;
     box.innerHTML = html;
 }
 async function loadTheaterList() {
