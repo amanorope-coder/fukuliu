@@ -342,7 +342,8 @@ Supabase（無料tier）を使って全ユーザーが同じカウントを見�
 
 - アニメーター・朴蒼樹の企画。要件の詳細は `docs/chance-theater.md`
 - `projects/manifest.json` の `type: "theater"`（id `chance`）。トップの企画層では横いっぱいの「映画館のカード」になる（ふだんは暗く、カーソル／スマホは画面に入ると明かりがつき、最新の上映作がスクリーンに映る）
-- ロビー `projects/chance.html`：吹抜屋台ふうの回廊（右斜め上へ）にシアターの扉が並ぶ。新しい作品から THEATER 1, 2…（日付のない準備中が先頭）。数より多い古い作品は「過去の上映」
+- ロビー `projects/chance.html`：街の映画館のサイトの形（案内の帯／上映作品［上映中・近日上映］／上映スケジュール／料金／過去の上映／当館について）。いちばん上はホワイエの絵（吹抜屋台。回廊の左右に2つずつ、扉の壁が斜めに入口の方を向く。手前左が THEATER 1、手前右 2、奥左 3、奥右 4）。新しい作品から THEATER 1, 2…（日付のない準備中が先頭）。数より多い古い作品は「過去の上映」
+- chance.css / chance.js を変えたら、chance.html と chance/screen.html の `?v=` の数字を1つ上げる
 - シアター `projects/chance/screen.html?w=作品のid`：スクリーンで YouTube を再生（押してから読み込む）、拡大・全画面、右下の「この作品の資料」から資料の一覧と大きく見る
 - データ `projects/chance/manifest.json`（`screens` シアターの数 / `channel` / `works`）。作品は `id` / `title` / `en` / `status`（showing・soon）/ `date` / `youtube` / `poster`・`posterX`・`posterY` / `place` / `duration` / `desc` / `credits` / `materials`（`kind`: drawing・storyboard・timesheet・study・other、`src` か `youtube`、`caption`、`w`・`h`）。画像は `projects/chance/images/`
 - 見た目とうごきは `projects/chance/chance.css` / `chance.js`（ロビーとシアター共通）

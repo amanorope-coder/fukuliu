@@ -75,113 +75,135 @@
     });
 
     // ================================================================
-    //  ロビー：吹抜屋台の回廊（SVG）。奥行きは右斜め上に平行に伸びる
+    //  ロビー：映画館のサイトの形（上映作品・上映スケジュール・料金・当館について）と、
+    //  ホワイエ（扉の並ぶ回廊）の絵
     // ================================================================
+    const YOUBI = '日月火水木金土';
+    const jpToday = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日（${YOUBI[d.getDay()]}）`; };
+    function withYoubi(str) {
+        const m = String(str || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
+        if (!m) return esc(str);
+        const d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return `${m[1]}.${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}（${YOUBI[d.getDay()]}）`;
+    }
+
     function lobby(pg, data, project) {
-        // 題・説明は projects/manifest.json から（仮称を変えたらここも変わる）
+        // 題は projects/manifest.json から（仮称を変えたらここも変わる）
         if (project.title) { $$('[data-cs-title]').forEach(e => e.textContent = project.title); document.title = `${project.title} — FUKURYU`; }
         if (project.en) $$('[data-cs-en]').forEach(e => e.textContent = project.en);
         const ch = $('#cs-channel');
         if (ch) { if (data.channel) { ch.href = data.channel; ch.hidden = false; } else ch.hidden = true; }
 
         const host = $('#cs-hallway');
-        const mq = matchMedia('(max-width: 760px)');
-        const draw = () => { host.innerHTML = hallway(pg.slots, mq.matches); };
-        draw();
-        if (mq.addEventListener) mq.addEventListener('change', draw); else mq.addListener(draw);
+        if (host) host.innerHTML = hallway(pg.slots, project.en || 'CHANSU THEATER', project.title || 'ちゃんすシアター');
 
-        // 上映案内
-        const board = $('#cs-schedule');
-        if (board) board.innerHTML = pg.slots.map(s => {
+        const used = pg.slots.filter(s => s.work);
+        const showing = used.filter(s => statusOf(s.work) === 'showing');
+        const soon = used.filter(s => statusOf(s.work) === 'soon');
+        $$('[data-cs-today]').forEach(e => e.textContent = jpToday());
+        const cnt = $('#cs-count');
+        if (cnt) cnt.textContent = showing.length ? `${showing.length}作品` : 'なし';
+
+        // 上映作品（上映中／近日上映）
+        const films = $('#cs-films'), tabs = $$('[data-cs-tab]');
+        const card = s => {
             const w = s.work, st = statusOf(w);
-            const inner = `<span class="cs-row__no"><small>THEATER</small>${s.no}</span>
-                <span class="cs-row__t">${w ? esc(w.title) : '—'}${w && w.en ? `<small>${esc(w.en)}</small>` : ''}</span>
-                <span class="cs-row__st cs-st--${st}">${st === 'showing' ? '上映中' : '準備中'}</span>
-                <span class="cs-row__m">${w ? [w.date, w.place].filter(Boolean).map(esc).join('<br>') : ''}</span>`;
-            return `<li>${w ? `<a class="cs-row" href="${screenUrl(w, true)}">${inner}</a>` : `<span class="cs-row is-empty">${inner}</span>`}</li>`;
+            const when = st === 'showing' ? (w.date ? `${withYoubi(w.date)} より上映` : '上映中') : (w.date ? `${withYoubi(w.date)} 公開予定` : '近日上映');
+            const meta = [w.place, w.duration ? `上映時間 ${w.duration}` : ''].filter(Boolean).map(esc).join('<br>');
+            return `<li><a class="cs-film" href="${screenUrl(w, true)}">
+                <span class="cs-film__poster">${posterImg(w, '', true) || `<span class="cs-film__blank">${esc(w.title)}</span>`}<span class="cs-film__room">THEATER <b>${s.no}</b></span></span>
+                <span class="cs-film__when">${when}</span>
+                <span class="cs-film__t">${esc(w.title)}</span>
+                ${w.en ? `<span class="cs-film__en">${esc(w.en)}</span>` : ''}
+                ${meta ? `<span class="cs-film__m">${meta}</span>` : ''}
+            </a></li>`;
+        };
+        const lists = { showing, soon };
+        tabs.forEach(t => { const b = t.querySelector('b'); if (b) b.textContent = lists[t.dataset.csTab].length; });
+        const show = (k, focus) => {
+            tabs.forEach(t => { const on = t.dataset.csTab === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+            if (!films) return;
+            const list = lists[k];
+            films.innerHTML = list.length ? list.map(card).join('')
+                : `<li class="cs-films__none">${!used.length ? 'ただいま開館の準備中です。最初の作品の上映をお待ちください。'
+                    : k === 'showing' ? 'いま上映中の作品はありません。「近日上映」から次の作品を見られます。' : '近日上映の作品はまだありません。'}</li>`;
+        };
+        tabs.forEach((t, i) => {
+            t.addEventListener('click', () => show(t.dataset.csTab));
+            t.addEventListener('keydown', e => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                e.preventDefault();
+                show(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.csTab, true);
+            });
+        });
+        show(showing.length || !soon.length ? 'showing' : 'soon');
+
+        // 本日の上映スケジュール
+        const sched = $('#cs-sched');
+        if (sched) sched.innerHTML = pg.slots.map(s => {
+            const w = s.work, st = statusOf(w);
+            const t = w ? `<span class="cs-sl__t">${esc(w.title)}${w.duration ? `<small>上映時間 ${esc(w.duration)}</small>` : ''}</span>` : '<span class="cs-sl__t cs-sl__t--none">準備中</span>';
+            const time = st === 'showing' ? '<span class="cs-sl__time"><b>0:00</b><small>（−24:00）</small></span>' : '<span class="cs-sl__time cs-sl__time--none">—</span>';
+            const act = st === 'showing' ? `<a class="cs-sl__go" href="${screenUrl(w, true)}">入場する</a>`
+                : w ? `<a class="cs-sl__go cs-sl__go--soon" href="${screenUrl(w, true)}">作品を見る</a>` : '<span class="cs-sl__go cs-sl__go--off">準備中</span>';
+            return `<li class="cs-sl cs-sl--${st}"><span class="cs-sl__no">THEATER<b>${s.no}</b></span>${t}${time}<span class="cs-sl__st">${st === 'showing' ? '予約不要' : ''}</span>${act}</li>`;
         }).join('');
+
+        // 過去の上映
         const past = $('#cs-past');
         if (past && pg.past.length) {
             past.hidden = false;
+            const nav = $('[data-cs-nav="past"]');
+            if (nav) nav.hidden = false;
             $('#cs-past-list').innerHTML = pg.past.map(w => `<li><a class="cs-pastw" href="${screenUrl(w, true)}">
                 <span class="cs-pastw__im">${posterImg(w, '', false) || '<i>FUKURYU</i>'}</span>
                 <span class="cs-pastw__t">${esc(w.title)}</span><span class="cs-pastw__m">${esc([w.date, w.place].filter(Boolean).join('　'))}</span></a></li>`).join('');
         }
     }
 
-    function hallway(slots, compact) {
-        const G = compact
-            ? { u: 100, c: 0.48, s: 0.44, W: 1.05, H: 2.3, B: 2.6, E: 0.3, tail: 0.9, T: 0.12 }
-            : { u: 100, c: 0.6, s: 0.35, W: 2.7, H: 2.6, B: 3.0, E: 1.1, tail: 2.4, T: 0.18 };
-        const { u, c, s, W, H, B, E, T } = G;
-        const n = slots.length, L = E + n * B + G.tail;
+    // ================================================================
+    //  ホワイエの絵（吹抜屋台：屋根も手前の壁もなく、斜め上から見下ろす）
+    //  回廊は奥へまっすぐ。左右に2つずつ、扉のある壁が回廊に対して斜めに立ち、入口の方を向く
+    //  座標：x 回廊の幅方向（左の壁が 0）、y 高さ、z 奥行き（入口が 0）
+    // ================================================================
+    function hallway(slots, en, ja) {
+        const u = 100, c = 0.3, s = 0.46;                 // 奥行きの向き（右へ c、上へ s）
+        const H = 2.7, W = 5.0, T = 0.18;                  // 壁の高さ・回廊の幅・壁の厚み
+        // 扉の壁の向き（回廊からの角度）。この見下ろしでは右の壁が浅く見えるので、右はすこし大きく振る
+        const ang = d => { const r = d * Math.PI / 180; return [Math.sin(r), Math.cos(r)]; };
+        const [SN, CS] = ang(48), [SNR, CSR] = ang(64);
+        const Fw = 2.5, X = Fw * SN, Zf = Fw * CS, XR = Fw * SNR, ZfR = Fw * CSR, RET = 0.9;   // 扉の壁の幅・張り出し・奥行き
+        const E = 1.2, B = 4.3, OFF = 1.7;                 // 入口の余白・左右1組の間隔・右の扉のずらし
+        const pairs = Math.max(1, Math.ceil(slots.length / 2));
+        const L = E + pairs * B + 1.4;
         const P = (x, y, z) => [+((x + z * c) * u).toFixed(1), +(-(y + z * s) * u).toFixed(1)];
-        const poly = (pts, attrs) => `<polygon points="${pts.map(p => p.join(',')).join(' ')}" ${attrs}/>`;
-        const WALL = `matrix(${c * u} ${-s * u} 0 ${u} 0 ${-H * u})`;   // 左の壁（z, 上からの深さ t）
-        const FLOOR = `matrix(${u} 0 ${c * u} ${-s * u} 0 0)`;          // 床（x, z）
-        const m = compact ? 10 : 24;
-        const minX = -T * u - m, maxX = (W + T + L * c) * u + m, minY = -(H + L * s) * u - m, maxY = 0.16 * u + m;
-        const wide = () => `transform="scale(1.22 1)"`;   // 壁の字は少し横に広げて読みやすく
+        const poly = (a, attrs) => `<polygon points="${a.map(p => P(p[0], p[1], p[2]).join(',')).join(' ')}" ${attrs}/>`;
+        const FLOOR = `matrix(${u} 0 ${c * u} ${-s * u} 0 0)`;   // 床（x, z）
+        // 立っている面：o は左上の点、d は横の向き。面の中の座標は（左からの距離, 上からの深さ）
+        const plane = (o, d) => { const q = P(o[0], o[1], o[2]); return `matrix(${((d[0] + d[2] * c) * u).toFixed(2)} ${(-d[2] * s * u).toFixed(2)} 0 ${u} ${q[0]} ${q[1]})`; };
         const fit = (t, max) => { t = String(t || ''); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
-        // 重厚な赤い扉（ボタン留めの革張り・真鍮の縁・丸窓・押し板）。a=0 が蝶番、a=dw が合わせ目
-        const leaf = (dw, dh) => `
-            <rect class="cs-leaf" width="${dw}" height="${dh}" fill="url(#cs-red)"/>
-            <rect x=".045" y=".05" width="${(dw - 0.09).toFixed(3)}" height="${(dh - 0.24).toFixed(3)}" fill="url(#cs-tuft)"/>
-            <rect class="cs-trim" x=".03" y=".035" width="${(dw - 0.06).toFixed(3)}" height="${(dh - 0.07).toFixed(3)}"/>
-            <rect x=".03" y="${(dh - 0.17).toFixed(3)}" width="${(dw - 0.06).toFixed(3)}" height=".135" fill="url(#cs-brass)" opacity=".75"/>
-            <circle class="cs-win" cx="${(dw / 2).toFixed(3)}" cy=".36" r=".085"/>
-            <circle cx="${(dw / 2).toFixed(3)}" cy=".36" r=".085" fill="none" stroke="url(#cs-brass)" stroke-width=".028"/>
-            <rect x="${(dw - 0.11).toFixed(3)}" y="${(dh * 0.4).toFixed(3)}" width=".04" height="${(dh * 0.3).toFixed(3)}" rx=".02" fill="url(#cs-brass)"/>
-            <rect class="cs-leaf__shade" width="${dw}" height="${dh}"/>`;
-        // 通路から一段奥まった扉口（アルコーブ）。壁の面 x=0 に口をあけ、奥 x=-D に扉の面
-        const D = compact ? 0.17 : 0.2;
-        const DOOR = `matrix(${c * u} ${-s * u} 0 ${u} ${-D * u} ${-H * u})`;   // 扉の面（z, 上からの深さ t）
-        const alcove = (i, zs, img) => {
-            const z0 = zs + 0.14, z1 = zs + 1.72, tOp = 0.8, yOp = H - tOp;     // 壁の口
-            const fr = 0.09, tD = tOp + 0.12, dh = H - tD;                     // 扉の枠と扉の高さ
-            const a0 = z0 + D / c + fr, a1 = z1 - fr, dw = (a1 - a0) / 2;   // 斜めから見て手前の壁に隠れない位置に扉
-            const yD = H - tD;
-            return `
-                <clipPath id="cs-al${i}">${poly([P(0, 0, z0), P(0, 0, z1), P(0, yOp, z1), P(0, yOp, z0)], '')}</clipPath>
-                <clipPath id="cs-dw${i}">${poly([P(-D, 0, a0), P(-D, 0, a1), P(-D, yD, a1), P(-D, yD, a0)], '')}</clipPath>
-                <g clip-path="url(#cs-al${i})">
-                    <g transform="${DOOR}">
-                        <rect x="${z0 - 0.6}" y="0" width="${z1 - z0 + 1.2}" height="${H}" fill="#1d1415"/>
-                        <ellipse class="cs-alc" cx="${(z0 + z1) / 2}" cy="${tOp + 0.05}" rx=".85" ry=".75" fill="url(#cs-wash)"/>
-                        <rect x="${a0 - 0.05}" y="${tD - 0.07}" width="${a1 - a0 + 0.1}" height="${dh + 0.07}" fill="#120a0a"/>
-                    </g>
-                    <g clip-path="url(#cs-dw${i})"><g transform="${DOOR}">
-                        <rect x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}" fill="#070404"/>
-                        <rect class="cs-in" x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}" fill="url(#cs-inglow)"/>
-                        ${img ? `<image class="cs-glimpse" href="${esc(img)}" x="${(a0 + a1) / 2 - 0.3}" y="${tD + 0.22}" width=".6" height=".34" preserveAspectRatio="xMidYMid slice"/>` : ''}
-                        <g transform="translate(${a0} ${tD})"><g class="cs-door cs-door--l">${leaf(dw, dh)}</g></g>
-                        <g transform="translate(${a1} ${tD}) scale(-1 1)"><g class="cs-door cs-door--r">${leaf(dw, dh)}</g></g>
-                    </g></g>
-                    <g transform="${DOOR}"><rect class="cs-dframe" x="${a0}" y="${tD}" width="${a1 - a0}" height="${dh}"/></g>
-                    <g transform="${FLOOR}">
-                        <rect x="${-D}" y="${z0}" width="${D}" height="${z1 - z0}" fill="url(#cs-carpet)"/>
-                        <rect x="${-D}" y="${z0}" width="${D}" height="${z1 - z0}" fill="#000" fill-opacity=".4"/>
-                        <ellipse class="cs-spill" cx="${-D / 2}" cy="${(a0 + a1) / 2}" rx=".9" ry=".8" fill="url(#cs-pool)"/>
-                        <rect x="${-D}" y="${a0}" width=".035" height="${a1 - a0}" fill="url(#cs-brass)" opacity=".8"/>
-                    </g>
-                    ${poly([P(-D, 0, z1), P(0, 0, z1), P(0, yOp, z1), P(-D, yOp, z1)], 'fill="#140c0d"')}
-                    ${poly([P(-D, yOp, z1), P(0, yOp, z1), P(0, yOp - 0.05, z1), P(-D, yOp - 0.05, z1)], 'fill="#0c0708"')}
-                </g>
-                <g transform="${WALL}"><path class="cs-arch" d="M${z0 - 0.04} ${H} V${tOp - 0.04} H${z1 + 0.04} V${H}"/></g>`;
-        };
+        const f2 = v => +v.toFixed(3);
+        const m = 18;
+        const minX = -T * u - m, maxX = (W + T + L * c) * u + m, minY = -(H + L * s) * u - m, maxY = 0.16 * u + m;
 
-        let svg = `<svg class="cs-hw" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" role="img" aria-label="シアターの回廊。手前から THEATER 1 から ${n} まで並ぶ">
+        let svg = `<svg class="cs-hw" viewBox="${minX} ${minY} ${f2(maxX - minX)} ${f2(maxY - minY)}" role="img" aria-label="ホワイエ。回廊の左右にシアターの扉が並ぶ（手前の左が THEATER 1）">
         <defs>
-            <radialGradient id="cs-pool"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".7"/><stop offset=".55" stop-color="#ffb35c" stop-opacity=".16"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
-            <radialGradient id="cs-wash"><stop offset="0" stop-color="#ffd59a" stop-opacity=".42"/><stop offset=".6" stop-color="#ffb35c" stop-opacity=".08"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+            <radialGradient id="cs-pool"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".62"/><stop offset=".55" stop-color="#ffb35c" stop-opacity=".14"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+            <radialGradient id="cs-wash"><stop offset="0" stop-color="#ffd59a" stop-opacity=".4"/><stop offset=".6" stop-color="#ffb35c" stop-opacity=".07"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+            <radialGradient id="cs-endglow" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".3"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
             <pattern id="cs-carpet" width=".5" height=".5" patternUnits="userSpaceOnUse">
                 <rect width=".5" height=".5" fill="#2b0f15"/>
                 <path d="M.25 .04 L.46 .25 L.25 .46 L.04 .25Z" fill="none" stroke="#4a1c24" stroke-width=".02"/>
                 <circle cx=".25" cy=".25" r=".035" fill="#5a2630"/>
             </pattern>
-            <linearGradient id="cs-fade" gradientUnits="userSpaceOnUse" x1="${P(W / 2, 0, L - G.tail - 0.6)[0]}" y1="${P(W / 2, H / 2, L - G.tail - 0.6)[1]}" x2="${P(W / 2, 0, L)[0]}" y2="${P(W / 2, H / 2, L)[1]}">
-                <stop offset="0" stop-color="#0b090a" stop-opacity="0"/><stop offset="1" stop-color="#0b090a" stop-opacity=".97"/>
-            </linearGradient>
+            <pattern id="cs-runner" width=".4" height=".4" patternUnits="userSpaceOnUse">
+                <rect width=".4" height=".4" fill="#5c1622"/>
+                <path d="M0 .2 L.2 0 L.4 .2 L.2 .4Z" fill="none" stroke="#7a2632" stroke-width=".018"/>
+                <circle cx=".2" cy=".2" r=".03" fill="#b0803e" fill-opacity=".55"/>
+            </pattern>
+            <pattern id="cs-panel" width=".26" height="4" patternUnits="userSpaceOnUse">
+                <rect width=".012" height="4" fill="#000" fill-opacity=".22"/><rect x=".012" width=".008" height="4" fill="#fff" fill-opacity=".035"/>
+            </pattern>
             <filter id="cs-glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
             <linearGradient id="cs-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e1b26"/><stop offset=".55" stop-color="#6c111b"/><stop offset="1" stop-color="#4a0a12"/></linearGradient>
             <linearGradient id="cs-brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6630"/><stop offset=".5" stop-color="#e2bf78"/><stop offset="1" stop-color="#8a6630"/></linearGradient>
@@ -193,62 +215,140 @@
             <radialGradient id="cs-inglow" cx=".5" cy=".78" r=".75"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".35" stop-color="#e0843c" stop-opacity=".85"/><stop offset="1" stop-color="#2a0806" stop-opacity=".95"/></radialGradient>
         </defs>`;
 
-        // 床の厚み（手前の断面）・床・絨毯
-        svg += poly([P(-T, 0, 0), P(W + T, 0, 0), P(W + T, -0.16, 0), P(-T, -0.16, 0)], 'fill="#140a0c"');
+        // 重厚な赤い扉（ボタン留めの革張り・真鍮の縁・丸窓・押し板）。a=0 が蝶番
+        const leaf = (dw, dh) => `
+            <rect class="cs-leaf" width="${dw}" height="${dh}" fill="url(#cs-red)"/>
+            <rect x=".045" y=".05" width="${f2(dw - 0.09)}" height="${f2(dh - 0.24)}" fill="url(#cs-tuft)"/>
+            <rect class="cs-trim" x=".03" y=".035" width="${f2(dw - 0.06)}" height="${f2(dh - 0.07)}"/>
+            <rect x=".03" y="${f2(dh - 0.17)}" width="${f2(dw - 0.06)}" height=".135" fill="url(#cs-brass)" opacity=".75"/>
+            <circle class="cs-win" cx="${f2(dw / 2)}" cy=".36" r=".085"/>
+            <circle cx="${f2(dw / 2)}" cy=".36" r=".085" fill="none" stroke="url(#cs-brass)" stroke-width=".028"/>
+            <rect x="${f2(dw - 0.11)}" y="${f2(dh * 0.4)}" width=".04" height="${f2(dh * 0.3)}" rx=".02" fill="url(#cs-brass)"/>
+            <rect class="cs-leaf__shade" width="${dw}" height="${dh}"/>`;
+        // 電球：1列ずつ1つの path にまとめる（要素を増やしすぎると描画が重くなる）
+        const bulbs = (x0, x1, y, step) => { let d = ''; for (let x = x0; x <= x1 + 1e-6; x += step) d += `M${f2(x - 0.024)} ${y}a.024 .024 0 1 0 .048 0a.024 .024 0 1 0 -.048 0`; return `<path class="cs-bulb" d="${d}"/>`; };
+
+        // 扉の壁（シアターの入口）
+        const fac = slots.map((slot, i) => {
+            const left = i % 2 === 0, p = Math.floor(i / 2);
+            if (left) {
+                const za = E + p * B;
+                return { slot, i, left, zmin: za, o: [0, H, za], d: [SN, 0, CS], n: [CS, 0, -SN],
+                    cap: [[0, H, za], [X, H, za + Zf], [0, H, za + Zf + RET]] };
+            }
+            const zr = E + p * B + OFF;
+            return { slot, i, left, zmin: zr, zr, o: [W - XR, H, zr + ZfR], d: [SNR, 0, -CSR], n: [-CSR, 0, -SNR],
+                cap: [[W, H, zr], [W - XR, H, zr + ZfR], [W, H, zr + ZfR + RET]] };
+        });
+        const facade = f => {
+            const w = f.slot.work, st = statusOf(w), no = f.slot.no, i = f.i;
+            const kx = f.d[0] + f.d[2] * c, wf = Math.min(1.55, 0.98 / kx);
+            const tx = (a, t, str, size, cls) => `<g transform="translate(${f2(a)} ${f2(t)}) scale(${f2(wf)} 1)"><text class="${cls}" text-anchor="middle" font-size="${size}">${str}</text></g>`;
+            const img = w ? posterOf(w, false) : '';
+            const a0 = 0.24, a1 = 1.44, tD = 0.86, dw = (a1 - a0) / 2, dh = H - tD;
+            const pa = 1.62, pw = 0.66, pc = pa + pw / 2;
+            return `<g transform="${plane(f.o, f.d)}">
+                <rect class="cs-fac cs-fac--${f.left ? 'l' : 'r'}" width="${Fw}" height="${H}"/>
+                <rect width="${Fw}" height="${H}" fill="url(#cs-panel)"/>
+                <ellipse class="cs-wash" cx="${Fw * 0.42}" cy=".3" rx="1.5" ry="1.3" fill="url(#cs-wash)"/>
+                <rect width="${Fw}" height=".08" fill="#140b0c"/>
+                <rect y="${f2(H - 0.1)}" width="${Fw}" height=".1" fill="#120a0b"/>
+                <rect class="cs-sign" x=".16" y=".17" width="${f2(Fw - 0.32)}" height=".45" rx=".03"/>
+                ${bulbs(0.26, Fw - 0.26, 0.225, 0.137)}${bulbs(0.26, Fw - 0.26, 0.565, 0.137)}
+                ${tx(Fw / 2, 0.47, `THEATER ${no}`, 0.19, 'cs-sign__t')}
+                <rect x="${f2(a0 - 0.07)}" y="${f2(tD - 0.08)}" width="${f2(a1 - a0 + 0.14)}" height="${f2(dh + 0.08)}" fill="#0f0808"/>
+                <clipPath id="cs-dw${i}"><rect x="${a0}" y="${tD}" width="${f2(a1 - a0)}" height="${f2(dh)}"/></clipPath>
+                <g clip-path="url(#cs-dw${i})">
+                    <rect x="${a0}" y="${tD}" width="${f2(a1 - a0)}" height="${f2(dh)}" fill="#070404"/>
+                    <rect class="cs-in" x="${a0}" y="${tD}" width="${f2(a1 - a0)}" height="${f2(dh)}" fill="url(#cs-inglow)"/>
+                    ${img ? `<image class="cs-glimpse" href="${esc(img)}" x="${f2((a0 + a1) / 2 - 0.3)}" y="${f2(tD + 0.22)}" width=".6" height=".34" preserveAspectRatio="xMidYMid slice"/>` : ''}
+                    <g transform="translate(${a0} ${tD})"><g class="cs-door">${leaf(f2(dw), f2(dh))}</g></g>
+                    <g transform="translate(${a1} ${tD}) scale(-1 1)"><g class="cs-door">${leaf(f2(dw), f2(dh))}</g></g>
+                </g>
+                <rect class="cs-dframe" x="${a0}" y="${tD}" width="${f2(a1 - a0)}" height="${f2(dh)}"/>
+                <rect x="${pa}" y=".86" width="${pw}" height=".03" fill="#ffd48a" opacity=".5"/>
+                <rect class="cs-frame" x="${pa}" y=".92" width="${pw}" height=".9"/>
+                ${img ? `<image href="${esc(img)}" x="${f2(pa + 0.04)}" y=".96" width="${f2(pw - 0.08)}" height=".82" preserveAspectRatio="xMidYMid slice" class="cs-poster"/>`
+                      : `${tx(pc, 1.34, 'COMING', 0.075, 'cs-poster__none')}${tx(pc, 1.46, 'SOON', 0.075, 'cs-poster__none')}`}
+                <rect class="cs-board" x="${pa}" y="1.92" width="${pw}" height=".22" rx=".02"/>
+                ${tx(pc, 2.065, st === 'showing' ? '● 上映中' : '準備中', 0.085, `cs-board__t cs-st--${st}`)}
+                ${w ? tx(pc, 2.34, esc(fit(w.title, 8)), 0.075, 'cs-ptitle') : ''}
+            </g>`;
+        };
+        const block = f => {
+            const w = f.slot.work, st = statusOf(w), no = f.slot.no;
+            const mid = [f.o[0] + f.d[0] * Fw / 2, f.o[2] + f.d[2] * Fw / 2];
+            const pool = `<g transform="${FLOOR}"><ellipse class="cs-pool" cx="${f2(mid[0] + f.n[0] * 0.9)}" cy="${f2(mid[1] + f.n[2] * 0.9)}" rx="1.25" ry="1.05" fill="url(#cs-pool)"/></g>`;
+            let solid = '';
+            if (!f.left) {   // 右の入口の外側の面（手前の壁の線）と、その天端・小口
+                const z1 = f.zr, z2 = f.zr + ZfR + RET;
+                solid += poly([[W + T, 0, z1], [W + T, 0, z2], [W + T, H, z2], [W + T, H, z1]], 'fill="#1a1213"');
+                solid += poly([[W, 0, z1], [W + T, 0, z1], [W + T, H, z1], [W, H, z1]], 'fill="#120c0d"');
+                solid += poly([[W, H, z1], [W + T, H, z1], [W + T, H, z2], [W, H, z2]], 'fill="#3a2d2b"');
+            }
+            solid += poly(f.cap, 'fill="#3d302d"');
+            const label = w ? `THEATER ${no}　${w.title}（${st === 'showing' ? '上映中' : '準備中'}）` : `THEATER ${no}（準備中）`;
+            const body = pool + solid + facade(f);
+            return w
+                ? `<a class="cs-th cs-th--${st}" href="${screenUrl(w, true)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</a>`
+                : `<g class="cs-th cs-th--empty" role="img" aria-label="${esc(label)}">${body}</g>`;
+        };
+
+        // 床（絨毯・中央の通路・足元の灯り）と手前の断面
+        svg += poly([[-T, 0, 0], [W + T, 0, 0], [W + T, -0.16, 0], [-T, -0.16, 0]], 'fill="#140a0c"');
+        const rx0 = W / 2 - 0.8;
         svg += `<g transform="${FLOOR}">
             <rect x="0" y="0" width="${W}" height="${L}" fill="url(#cs-carpet)"/>
-            <rect x="0" y="0" width="${W}" height="${L}" fill="#000" fill-opacity=".18"/>
-            ${Array.from({ length: Math.floor(L / 0.45) }, (_, i) => `<circle cx=".12" cy="${(0.2 + i * 0.45).toFixed(2)}" r=".028" class="cs-led"/><circle cx="${W - 0.12}" cy="${(0.2 + i * 0.45).toFixed(2)}" r=".028" class="cs-led"/>`).join('')}
-            <path d="M${W / 2 - 0.22} ${(E * 0.25).toFixed(2)} L${W / 2} ${(E * 0.25 + 0.2).toFixed(2)} L${W / 2 + 0.22} ${(E * 0.25).toFixed(2)}" class="cs-arrow"/>
-            <path d="M${W / 2 - 0.22} ${(E * 0.25 + 0.22).toFixed(2)} L${W / 2} ${(E * 0.25 + 0.42).toFixed(2)} L${W / 2 + 0.22} ${(E * 0.25 + 0.22).toFixed(2)}" class="cs-arrow"/>
+            <rect x="0" y="0" width="${W}" height="${L}" fill="#000" fill-opacity=".22"/>
+            <rect x="${rx0}" y="0" width="1.6" height="${L}" fill="url(#cs-runner)"/>
+            <rect x="${rx0}" y="0" width=".035" height="${L}" fill="url(#cs-brass)" opacity=".7"/>
+            <rect x="${f2(rx0 + 1.565)}" y="0" width=".035" height="${L}" fill="url(#cs-brass)" opacity=".7"/>
+            ${Array.from({ length: Math.floor(L / 0.55) }, (_, k) => { const z = f2(0.3 + k * 0.55); return `<circle cx="${f2(rx0 - 0.1)}" cy="${z}" r=".026" class="cs-led"/><circle cx="${f2(rx0 + 1.7)}" cy="${z}" r=".026" class="cs-led"/>`; }).join('')}
+            <rect x="0" y="0" width="${W}" height=".05" fill="url(#cs-brass)" opacity=".6"/>
         </g>`;
-        // 左の壁：上の切り口・手前の断面・壁面
-        svg += poly([P(-T, H, 0), P(0, H, 0), P(0, H, L), P(-T, H, L)], 'fill="#3a2d2b"');
-        svg += `<g transform="${WALL}">
-            <rect x="0" y="0" width="${L}" height="${H}" fill="#2a1e1f"/>
-            <rect x="0" y="${H - 0.16}" width="${L}" height=".16" fill="#170f10"/>
-            <rect x="0" y="0" width="${L}" height=".08" fill="#2f2325"/>
+        // 突き当たり：看板
+        const sx = W / 2 - 1.6, sw = 3.2;
+        svg += `<g transform="${plane([0, H, L], [1, 0, 0])}">
+            <rect width="${W}" height="${H}" fill="#211617"/>
+            <rect width="${W}" height="${H}" fill="url(#cs-panel)"/>
+            <ellipse cx="${W / 2}" cy="1.25" rx="2.4" ry="1.15" fill="url(#cs-endglow)"/>
+            <rect x="${sx}" y=".42" width="${sw}" height=".86" rx=".04" fill="#0d0708" stroke="#a8823f" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            ${bulbs(sx + 0.1, sx + sw - 0.1, 0.49, 0.152)}${bulbs(sx + 0.1, sx + sw - 0.1, 1.21, 0.152)}
+            <text class="cs-end__t" x="${W / 2}" y=".93" text-anchor="middle" font-size=".29" filter="url(#cs-glow)">${esc(en)}</text>
+            <text class="cs-end__s" x="${W / 2}" y="1.12" text-anchor="middle" font-size=".12">${esc(ja)}</text>
+            <rect y="${f2(H - 0.1)}" width="${W}" height=".1" fill="#120a0b"/>
         </g>`;
-
-        // シアター
-        slots.forEach((slot, i) => {
-            const w = slot.work, st = statusOf(w), zs = E + i * B, zc = zs + B / 2;
-            const lit = st !== 'empty';
-            const img = w ? posterOf(w, false) : '';
-            const label = w ? `THEATER ${slot.no}　${w.title}（${st === 'showing' ? '上映中' : '準備中'}）` : `THEATER ${slot.no}（準備中）`;
-            const body = `
-                <g transform="${FLOOR}"><ellipse class="cs-pool" cx=".95" cy="${(zs + 0.95).toFixed(2)}" rx="1.05" ry="1.25" fill="url(#cs-pool)"/></g>
-                <g transform="${WALL}">
-                    <rect x="${zs - 0.06}" y="0" width=".12" height="${H}" fill="#2e2224"/>
-                    <ellipse class="cs-wash" cx="${zs + 0.95}" cy=".55" rx="${B * 0.42}" ry="1.05" fill="url(#cs-wash)"/>
-                    <rect class="cs-sign" x="${zs + 0.28}" y=".26" width="1.34" height=".5" rx=".05"/>
-                    <g transform="translate(${zs + 0.95} .575)"><text class="cs-sign__t" ${wide()} text-anchor="middle" font-size=".17" filter="url(#cs-glow)">THEATER ${slot.no}</text></g>
-                    <rect class="cs-board" x="${zs + 1.84}" y=".4" width="1" height=".4" rx=".03"/>
-                    <g transform="translate(${zs + 2.34} .58)"><text class="cs-board__t cs-st--${st}" ${wide()} text-anchor="middle" font-size=".13">${st === 'showing' ? '● 上映中' : '準備中'}</text></g>
-                    <g transform="translate(${zs + 2.34} .73)"><text class="cs-board__s cs-st--${st}" ${wide()} text-anchor="middle" font-size=".075">${st === 'showing' ? 'NOW SHOWING' : 'COMING SOON'}</text></g>
-                    <rect class="cs-frame" x="${zs + 1.82}" y="1" width="1.04" height=".64"/>
-                    ${img ? `<image href="${esc(img)}" x="${zs + 1.86}" y="1.04" width=".96" height=".56" preserveAspectRatio="xMidYMid slice" class="cs-poster"/>`
-                          : `<g transform="translate(${zs + 2.34} 1.36)"><text class="cs-poster__none" ${wide()} text-anchor="middle" font-size=".085">COMING SOON</text></g>`}
-                    ${w ? `<g transform="translate(${zs + 2.34} 1.86)"><text class="cs-ptitle" ${wide()} text-anchor="middle" font-size=".115">${esc(fit(w.title, 13))}</text></g>` : ''}
-                    <rect x="${zs}" y="0" width="${B}" height="${H}" fill="#000" fill-opacity="0"/>
-                </g>
-                ${alcove(i, zs, img)}`;
-            svg += w
-                ? `<a class="cs-th cs-th--${st}" href="${screenUrl(w, true)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</a>`
-                : `<g class="cs-th cs-th--empty" aria-label="${esc(label)}">${body}</g>`;
-            void lit; void zc;
+        // 左の壁（奥まで）・天端・手前の断面
+        svg += `<g transform="${plane([0, H, 0], [0, 0, 1])}">
+            <rect width="${L}" height="${H}" fill="#2a1e1f"/>
+            <rect width="${L}" height="${H}" fill="url(#cs-panel)"/>
+            <rect y="${f2(H - 0.12)}" width="${L}" height=".12" fill="#170f10"/>
+            <rect width="${L}" height=".08" fill="#2f2325"/>
+        </g>`;
+        svg += poly([[-T, H, 0], [0, H, 0], [0, H, L], [-T, H, L]], 'fill="#3a2d2b"');
+        // 扉の壁：奥から手前へ順に（手前のものが奥のものに重なる）
+        fac.slice().sort((a, b) => b.zmin - a.zmin).forEach(f => { svg += block(f); });
+        // 右の低い壁（手前の壁は切り取って低く）：入口の壁のないところだけ
+        const ph = 0.34, gaps = [];
+        let z0 = 0;
+        fac.filter(f => !f.left).sort((a, b) => a.zr - b.zr).forEach(f => { gaps.push([z0, f.zr]); z0 = f.zr + ZfR + RET; });
+        gaps.push([z0, L]);
+        gaps.filter(g => g[1] - g[0] > 0.01).forEach(([a, b]) => {
+            svg += poly([[W + T, 0, a], [W + T, 0, b], [W + T, ph, b], [W + T, ph, a]], 'fill="#1c1415"');
+            svg += poly([[W, ph, a], [W + T, ph, a], [W + T, ph, b], [W, ph, b]], 'fill="#3a2d2b"');
+            svg += poly([[W, 0, a], [W + T, 0, a], [W + T, ph, a], [W, ph, a]], 'fill="#120c0d"');
         });
-        // 奥の柱・突き当たり
-        svg += `<g transform="${WALL}"><rect x="${E + n * B - 0.06}" y="0" width=".12" height="${H}" fill="#2e2224"/></g>`;
-        svg += poly([P(0, 0, L), P(W, 0, L), P(W, H, L), P(0, H, L)], 'fill="#0d0a0b"');
-        // 右の低い手すり壁（外側の面と天端）
-        const ph = 0.3;
-        svg += poly([P(W + T, 0, 0), P(W + T, 0, L), P(W + T, ph, L), P(W + T, ph, 0)], 'fill="#1c1415"');
-        svg += poly([P(W, ph, 0), P(W + T, ph, 0), P(W + T, ph, L), P(W, ph, L)], 'fill="#3a2d2b"');
-        svg += poly([P(W, 0, 0), P(W + T, 0, 0), P(W + T, ph, 0), P(W, ph, 0)], 'fill="#120c0d"');
-        // 廊下の先は暗がりに
-        const zA = L - G.tail - 0.6;
-        svg += poly([P(-T, H + 0.05, zA), P(-T, H + 0.05, L + 0.2), P(W + T, -0.2, L + 0.2), P(W + T, -0.2, zA), P(-T, -0.2, zA)], 'fill="url(#cs-fade)"');
+        svg += poly([[-T, 0, 0], [0, 0, 0], [0, H, 0], [-T, H, 0]], 'fill="#120c0d"');
+        // 入口のポール（ロープは外してある＝どうぞお入りください）
+        const zP = 0.35, xa = W / 2 - 0.55, xb = W / 2 + 0.55, hp = 0.95;
+        const post = x => {
+            const b = P(x, 0, zP), t = P(x, hp, zP);
+            return `<g transform="${FLOOR}"><ellipse cx="${x}" cy="${zP}" rx=".13" ry=".13" fill="#5a4426"/></g>
+                <line x1="${b[0]}" y1="${b[1]}" x2="${t[0]}" y2="${t[1]}" stroke="url(#cs-brass)" stroke-width="4.5"/>
+                <circle cx="${t[0]}" cy="${t[1]}" r="5" fill="#e2bf78"/>`;
+        };
+        const ta = P(xa, hp - 0.06, zP), fl = P(xa + 0.28, 0.02, zP - 0.18);
+        svg += post(xa) + post(xb) + `<path class="cs-rope" d="M${ta[0]} ${ta[1]} C ${ta[0] + 4} ${ta[1] + 40}, ${fl[0] - 6} ${fl[1] - 6}, ${fl[0]} ${fl[1]}"/>`;
         return svg + '</svg>';
     }
 

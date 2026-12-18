@@ -17,46 +17,118 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Jost:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../article.css">
-    <link rel="stylesheet" href="chance/chance.css">
+    <link rel="stylesheet" href="chance/chance.css?v=2">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-4FLG1F6QJ6"></script>
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4FLG1F6QJ6');</script>
 </head>
-<!-- 企画「ちゃんすシアター」のロビー：シアターの扉が並ぶ回廊（吹抜屋台の平行な遠近法で、右斜め上へ伸びる）。
-     絵と上映案内は projects/chance/chance.js が projects/chance/manifest.json から描く。作品は記事メーカーの「🎬 ちゃんすシアター」タブで足す。
+<!-- 企画「ちゃんすシアター」のロビー。ページの組み立ては街の映画館のサイト（劇場の案内・上映作品・上映スケジュール・料金・当館について）に倣う。
+     いちばん上の絵はホワイエ（回廊の左右に扉が2つずつ、斜めに入口の方を向いて並ぶ。吹抜屋台の見下ろし）。
+     絵・上映作品・スケジュールは projects/chance/chance.js が projects/chance/manifest.json から描く。作品は記事メーカーの「🎬 ちゃんすシアター」タブで足す。
      要件は docs/chance-theater.md -->
 <body class="ar-page cs-page" data-root="../">
 <main class="ar cs" data-kind="page" data-on="project" data-cs="lobby">
-    <section class="cs-lobby">
-        <div class="cs-lobby__in">
-            <header class="cs-lobby__head">
-                <p class="cs-crumb"><a href="../index.html#project">PROJECT</a><span>企画層 −20m</span></p>
-                <p class="cs-display" data-cs-en>CHANSU THEATER</p>
-                <h1 class="cs-name" data-cs-title>ちゃんすシアター</h1>
-                <p class="cs-lead">アニメーター・朴蒼樹のアニメーション連載。扉を押すと、上映が始まります。</p>
-            </header>
-            <div class="cs-hallway" id="cs-hallway"></div>
+    <nav class="cs-tnav" aria-label="劇場の案内">
+        <div class="cs-tnav__in">
+            <a class="cs-tnav__home" href="#top" data-cs-en>CHANSU THEATER</a>
+            <ul>
+                <li><a href="#films">上映作品</a></li>
+                <li><a href="#schedule">上映スケジュール</a></li>
+                <li><a href="#price">料金</a></li>
+                <li data-cs-nav="past" hidden><a href="#cs-past">過去の上映</a></li>
+                <li><a href="#about">当館について</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="cs-hero" id="top" aria-labelledby="cs-name">
+        <div class="cs-hero__in">
+            <div class="cs-hero__map" id="cs-hallway"></div>
+            <div class="cs-hero__tx">
+                <p class="cs-crumb"><a href="../index.html#project">企画層 −20m</a></p>
+                <h1 class="cs-logo" id="cs-name"><span class="cs-logo__en" data-cs-en>CHANSU THEATER</span><span class="cs-logo__ja" data-cs-title>ちゃんすシアター</span></h1>
+                <p class="cs-lead">アニメーター・朴蒼樹のアニメーション連載。完成した作品も、習作や絵コンテも、ここで上映します。</p>
+                <dl class="cs-house">
+                    <div><dt>本日</dt><dd data-cs-today>—</dd></div>
+                    <div><dt>営業時間</dt><dd>24時間</dd></div>
+                    <div><dt>上映中</dt><dd id="cs-count">—</dd></div>
+                    <div><dt>入場料</dt><dd>無料</dd></div>
+                </dl>
+                <p class="cs-hint"><span class="cs-hint--pc">扉にカーソルを合わせると開きます。</span>扉を押すとシアターに入ります。</p>
+            </div>
         </div>
     </section>
 
-    <section class="cs-sec cs-board-sec" aria-labelledby="cs-h-board">
-        <h2 class="cs-h" id="cs-h-board"><b>NOW SHOWING</b><span>上映案内</span></h2>
-        <ol class="cs-schedule" id="cs-schedule"><li class="cs-row is-empty">読み込み中…</li></ol>
+    <section class="cs-sec" id="films" aria-labelledby="cs-h-films">
+        <div class="cs-sec__head">
+            <h2 class="cs-h" id="cs-h-films"><b>Now Showing</b><span>上映作品</span></h2>
+            <div class="cs-tabs" role="tablist" aria-label="上映作品の種類">
+                <button type="button" role="tab" data-cs-tab="showing" aria-controls="cs-films" aria-selected="true">上映中<b>0</b></button>
+                <button type="button" role="tab" data-cs-tab="soon" aria-controls="cs-films" aria-selected="false" tabindex="-1">近日上映<b>0</b></button>
+            </div>
+        </div>
+        <ul class="cs-films" id="cs-films" role="tabpanel"><li class="cs-films__none">読み込み中…</li></ul>
+    </section>
+
+    <section class="cs-sec" id="schedule" aria-labelledby="cs-h-sched">
+        <div class="cs-sec__head">
+            <h2 class="cs-h" id="cs-h-sched"><b>Schedule</b><span>上映スケジュール</span></h2>
+            <p class="cs-sched__date"><small>本日</small><span data-cs-today>—</span></p>
+        </div>
+        <ol class="cs-sched" id="cs-sched"></ol>
+        <p class="cs-note">＊各シアターとも終日上映・入れ替えなし。いつ入っても、はじめから観られます。</p>
+    </section>
+
+    <section class="cs-sec" id="price" aria-labelledby="cs-h-price">
+        <div class="cs-sec__head">
+            <h2 class="cs-h" id="cs-h-price"><b>Ticket</b><span>料金</span></h2>
+        </div>
+        <div class="cs-ticket">
+            <div class="cs-ticket__main">
+                <p class="cs-ticket__k">入場料金</p>
+                <table class="cs-price">
+                    <tr><th>一般</th><td>0<small>円</small></td></tr>
+                    <tr><th>大学生・専門学校生</th><td>0<small>円</small></td></tr>
+                    <tr><th>高校生以下</th><td>0<small>円</small></td></tr>
+                    <tr><th>シニア（60歳以上）</th><td>0<small>円</small></td></tr>
+                </table>
+            </div>
+            <div class="cs-ticket__stub" aria-hidden="true">
+                <p class="cs-ticket__adm">Admit<b>One</b></p>
+                <p class="cs-ticket__no">No. 000001</p>
+            </div>
+        </div>
+        <ul class="cs-notes">
+            <li>すべての上映回が無料です。予約も整理券もいりません。</li>
+            <li>上映は YouTube で行います。上映の前に広告が流れることがあります。</li>
+            <li>途中の入場・退場は自由です。何度でも出入りできます。</li>
+        </ul>
     </section>
 
     <section class="cs-sec" id="cs-past" aria-labelledby="cs-h-past" hidden>
-        <h2 class="cs-h" id="cs-h-past"><b>ARCHIVE</b><span>過去の上映</span></h2>
+        <div class="cs-sec__head">
+            <h2 class="cs-h" id="cs-h-past"><b>Archive</b><span>過去の上映</span></h2>
+        </div>
         <ul class="cs-past-list" id="cs-past-list"></ul>
     </section>
 
-    <section class="cs-sec cs-about" aria-labelledby="cs-h-about">
-        <h2 class="cs-h" id="cs-h-about"><b>ABOUT</b><span>企画について</span></h2>
-        <p class="cs-about__x">アニメーター・朴蒼樹（Park Changsu）の手がけるアニメーション連載企画。さまざまな場所が舞台のショートアニメーションを制作・発表する場。完成作だけでなく、普通なら覗けない習作やドローイング、絵コンテ、タイムシートなども公開。一人の若きアニメーターの試行錯誤の全てを公開する。</p>
-        <p class="cs-about__by"><b>朴蒼樹</b>Park Changsu　アニメーター</p>
-        <a class="cs-btn" id="cs-channel" href="#" target="_blank" rel="noopener noreferrer" hidden>YouTube チャンネル ↗</a>
+    <section class="cs-sec cs-about" id="about" aria-labelledby="cs-h-about">
+        <div class="cs-sec__head">
+            <h2 class="cs-h" id="cs-h-about"><b>About</b><span>当館について</span></h2>
+        </div>
+        <div class="cs-about__grid">
+            <p class="cs-about__x">アニメーター・朴蒼樹（Park Changsu）の手がけるアニメーション連載企画。さまざまな場所が舞台のショートアニメーションを制作・発表する場。完成作だけでなく、普通なら覗けない習作やドローイング、絵コンテ、タイムシートなども公開。一人の若きアニメーターの試行錯誤の全てを公開する。</p>
+            <dl class="cs-info-dl">
+                <div><dt>館主</dt><dd>朴蒼樹（Park Changsu）アニメーター</dd></div>
+                <div><dt>所在地</dt><dd>伏流　企画層 −20m</dd></div>
+                <div><dt>スクリーン</dt><dd>4館（全席自由）</dd></div>
+                <div><dt>上映方式</dt><dd>YouTube</dd></div>
+            </dl>
+        </div>
+        <a class="cs-btn" id="cs-channel" href="#" target="_blank" rel="noopener noreferrer" hidden>YouTube チャンネルを開く</a>
         <div class="pj-tags" id="project-tags" data-project="chance"></div>
     </section>
 </main>
 <script src="../article.js"></script>
-<script src="chance/chance.js"></script>
+<script src="chance/chance.js?v=2"></script>
 </body>
 </html>
