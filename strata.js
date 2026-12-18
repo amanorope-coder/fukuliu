@@ -67,7 +67,7 @@
         return null;
     }
     function imgTag(im) { return `<img${im.duo ? ' class="duo"' : ''} src="${esc(im.src)}" alt="" loading="lazy" style="object-position:${pos(im.x, im.y)}">`; }
-    // 記事のサムネイルを伏流ブルーの2色刷りに（墨と青、白は紙の色）。tools/submit.html の DUO と同じ値
+    // 記事のサムネイルを青とオレンジの2色刷りに（暗い所は青、明るい所はオレンジ、白は紙の色）。tools/submit.html の DUO と同じ値
     function duoFilter() {
         if (document.getElementById('fk-duo')) return;
         const d = document.createElement('div');
@@ -75,7 +75,7 @@
         d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
         d.innerHTML = '<svg width="0" height="0" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'
             + '<feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/>'
-            + '<feComponentTransfer><feFuncR type="table" tableValues="0.067 0.102 0.137 0.549 0.953"/><feFuncG type="table" tableValues="0.075 0.208 0.357 0.651 0.941"/><feFuncB type="table" tableValues="0.110 0.467 0.784 0.847 0.910"/></feComponentTransfer>'
+            + '<feComponentTransfer><feFuncR type="table" tableValues="0.071 0.093 0.115 0.137 0.390 0.642 0.895 0.951 0.958 0.959 0.957"/><feFuncG type="table" tableValues="0.102 0.187 0.272 0.357 0.356 0.354 0.353 0.476 0.629 0.783 0.937"/><feFuncB type="table" tableValues="0.251 0.429 0.607 0.784 0.581 0.377 0.174 0.282 0.467 0.676 0.902"/></feComponentTransfer>'
             + '</filter></svg>';
         document.body.appendChild(d);
     }

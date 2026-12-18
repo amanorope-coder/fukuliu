@@ -807,5 +807,5 @@ a:hover .md img { transform: scale(1.035); }
     .aquifer .drop { opacity: .7; }
 }
 
-/* 記事のサムネイル：伏流ブルーの2色刷り（フィルターは JS が差し込む #fk-duo） */
+/* 記事のサムネイル：青とオレンジの2色刷り（フィルターは JS が差し込む #fk-duo） */
 img.duo { filter: url(#fk-duo); }

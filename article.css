@@ -499,5 +499,5 @@ details.cb__works ul { margin-top: 8px; }
     .pm__cap span { font-size: 11px; line-height: 1.55; -webkit-line-clamp: 5; }
 }
 
-/* 記事のサムネイル：伏流ブルーの2色刷り（フィルターは JS が差し込む #fk-duo） */
+/* 記事のサムネイル：青とオレンジの2色刷り（フィルターは JS が差し込む #fk-duo） */
 img.duo { filter: url(#fk-duo); }

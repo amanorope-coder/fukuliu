@@ -389,7 +389,7 @@
 </head>
 <body>
 <!-- 記事サムネイルの2色刷り（strata.js / article.js と同じフィルター） -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.067 0.102 0.137 0.549 0.953"/><feFuncG type="table" tableValues="0.075 0.208 0.357 0.651 0.941"/><feFuncB type="table" tableValues="0.110 0.467 0.784 0.847 0.910"/></feComponentTransfer></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.071 0.093 0.115 0.137 0.390 0.642 0.895 0.951 0.958 0.959 0.957"/><feFuncG type="table" tableValues="0.102 0.187 0.272 0.357 0.356 0.354 0.353 0.476 0.629 0.783 0.937"/><feFuncB type="table" tableValues="0.251 0.429 0.607 0.784 0.581 0.377 0.174 0.282 0.467 0.676 0.902"/></feComponentTransfer></filter></svg>
 
 <header class="hd">
     <div class="hd__left">
@@ -912,16 +912,16 @@ function renderPhotoFields() {
     renderDuo();
 }
 // ── トップの一覧での見え方（伏流ブルーの2色刷り）と、その写真の保存 ──
-// DUO は strata.js / article.js の #fk-duo と同じ値（明るさを少し強めて、墨→濃い青→青→淡い青→紙の白）
+// DUO は strata.js / article.js の #fk-duo と同じ値（明るさを少し強めて、濃紺→青→オレンジ→淡いオレンジ→紙の白）
 const DUO = { k: [0.2445, 0.8225, 0.083], off: -0.07,
-    stops: [[0.067, 0.075, 0.110], [0.102, 0.208, 0.467], [0.137, 0.357, 0.784], [0.549, 0.651, 0.847], [0.953, 0.941, 0.910]] };
+    stops: [[0.071, 0.102, 0.251], [0.093, 0.187, 0.429], [0.115, 0.272, 0.607], [0.137, 0.357, 0.784], [0.390, 0.356, 0.581], [0.642, 0.354, 0.377], [0.895, 0.353, 0.174], [0.951, 0.476, 0.282], [0.958, 0.629, 0.467], [0.959, 0.783, 0.676], [0.957, 0.937, 0.902]] };
 function thumbPhoto() { return photos.thumbSame ? photos.cover : photos.thumb; }
 function renderDuo() {
     const el = document.getElementById('pf-duo');
     if (!el) return;
     const ph = thumbPhoto();
     el.innerHTML = ph
-        ? `<div class="pf__duo"><p class="pf__duo-h">トップの一覧ではこう見えます（伏流ブルーの2色刷り）</p>
+        ? `<div class="pf__duo"><p class="pf__duo-h">トップの一覧ではこう見えます（青とオレンジの2色刷り）</p>
              <div class="pf__duo-box"><img src="${photoSrc(ph)}" alt="" style="object-position:${ph.x}% ${ph.y}%"></div>
              <div class="pf__row"><button class="pf__btn pf__btn--main" type="button" onclick="saveDuo(this)">2色刷りの写真を保存</button></div>
              <p class="pf__hint">写真全体を2色刷りにしたJPEGをこのパソコンに保存します（SNSの告知などに）。</p></div>`
