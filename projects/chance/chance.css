@@ -120,8 +120,8 @@ html:has(.cs-page) { background: var(--cs-bg); }
 .cs-th--empty .cs-sign__t { fill: #7a6a5a; }
 .cs-board { fill: #070506; stroke: #3a2c22; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .cs-board__t { font-family: var(--sans) !important; font-weight: 700 !important; }
-.cs-cush { fill: #2a2a30; stroke: #45454e; stroke-width: .8; vector-effect: non-scaling-stroke; }
-.cs-cush--b { fill: #23314a; stroke: #3a4e70; }
+.cs-cush { fill: #ebe7df; stroke: #b9b2a4; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.cs-cush--b { fill: #d8d4cb; stroke: #a8a194; }
 /* 横長の上映バナー（内側から光る看板） */
 .cs-bn { fill: #050404; stroke: #8a8a90; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .cs-bn__glow { fill: #fff2d8; opacity: .1; transition: opacity .35s; }

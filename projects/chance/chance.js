@@ -217,12 +217,13 @@
             lastW = innerWidth; lastH = innerHeight;
             stage.style.top = top + 'px';
             stage.style.height = stageH + 'px';
-            const u = Math.round(narrow ? clamp(stageW / 6.4, 50, 80) : clamp(stageH / 6.6, 70, 116));
+            // 扉が2つ、ひとつの画面に収まる大きさ
+            const u = Math.round(narrow ? clamp(stageW / 9.6, 34, 56) : clamp(Math.min(stageH / 9.4, stageW / 13), 44, 84));
             M = hallway(pg.slots, en, ja, u);
             cam.innerHTML = M.html;
             svg = $('svg', cam);
             const a = M.focus(M.zStart), b = M.focus(M.zEnd);
-            runway = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * (narrow ? 1.25 : 0.95));
+            runway = Math.round((M.zEnd - M.zStart) * (narrow ? 62 : 78));
             sec.style.height = (stageH + runway) + 'px';
             curNo = 0;
             update();
