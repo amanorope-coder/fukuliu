@@ -389,7 +389,7 @@
 </head>
 <body>
 <!-- 記事サムネイルの2色刷り（strata.js / article.js と同じフィルター） -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.071 0.093 0.115 0.137 0.390 0.642 0.895 0.951 0.958 0.959 0.957"/><feFuncG type="table" tableValues="0.102 0.187 0.272 0.357 0.356 0.354 0.353 0.476 0.629 0.783 0.937"/><feFuncB type="table" tableValues="0.251 0.429 0.607 0.784 0.581 0.377 0.174 0.282 0.467 0.676 0.902"/></feComponentTransfer></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.244 0.823 0.083 0 -0.07 0.244 0.823 0.083 0 -0.07 0.244 0.823 0.083 0 -0.07 0 0 0 0 1" result="L"/><feComponentTransfer in="L" result="DB"><feFuncR type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/><feFuncG type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/><feFuncB type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/></feComponentTransfer><feComponentTransfer in="L" result="DO"><feFuncR type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/><feFuncG type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/><feFuncB type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/></feComponentTransfer><feColorMatrix in="SourceGraphic" type="matrix" values="1.5 0 -1.5 0 0 1.5 0 -1.5 0 0 1.5 0 -1.5 0 0 0 0 0 0 1" result="W"/><feComposite in="DO" in2="W" operator="arithmetic" k1="0" k2="1" k3="0.45" k4="0" result="DOW"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="7" result="T"/><feColorMatrix in="T" type="matrix" values="-1.3 0 0 0 1.15 -1.3 0 0 0 1.15 -1.3 0 0 0 1.15 0 0 0 0 1" result="N1"/><feColorMatrix in="T" type="matrix" values="0 -1.3 0 0 1.15 0 -1.3 0 0 1.15 0 -1.3 0 0 1.15 0 0 0 0 1" result="N2"/><feComposite in="DB" in2="N1" operator="arithmetic" k1="0" k2="2.2" k3="2.2" k4="-1.7000000000000002" result="DB2"/><feComposite in="DOW" in2="N2" operator="arithmetic" k1="0" k2="2.2" k3="2.2" k4="-1.7000000000000002" result="DO2"/><feComponentTransfer in="DB2" result="BL"><feFuncR type="linear" slope="-0.863" intercept="1"/><feFuncG type="linear" slope="-0.643" intercept="1"/><feFuncB type="linear" slope="-0.216" intercept="1"/></feComponentTransfer><feComponentTransfer in="DO2" result="OL"><feFuncR type="linear" slope="-0.055" intercept="1"/><feFuncG type="linear" slope="-0.647" intercept="1"/><feFuncB type="linear" slope="-0.867" intercept="1"/></feComponentTransfer><feBlend in="BL" in2="OL" mode="multiply" result="M"/><feComponentTransfer in="M"><feFuncR type="linear" slope="0.957" intercept="0"/><feFuncG type="linear" slope="0.937" intercept="0"/><feFuncB type="linear" slope="0.902" intercept="0"/></feComponentTransfer></filter></svg>
 
 <header class="hd">
     <div class="hd__left">
@@ -912,9 +912,12 @@ function renderPhotoFields() {
     renderDuo();
 }
 // ── トップの一覧での見え方（伏流ブルーの2色刷り）と、その写真の保存 ──
-// DUO は strata.js / article.js の #fk-duo と同じ値（明るさを少し強めて、濃紺→青→オレンジ→淡いオレンジ→紙の白）
-const DUO = { k: [0.2445, 0.8225, 0.083], off: -0.07,
-    stops: [[0.071, 0.102, 0.251], [0.093, 0.187, 0.429], [0.115, 0.272, 0.607], [0.137, 0.357, 0.784], [0.390, 0.356, 0.581], [0.642, 0.354, 0.377], [0.895, 0.353, 0.174], [0.951, 0.476, 0.282], [0.958, 0.629, 0.467], [0.959, 0.783, 0.676], [0.957, 0.937, 0.902]] };
+// DUO は strata.js / article.js の #fk-duo と同じ値。紙に青（主版）とオレンジのインクを重ねて刷ったように計算する
+const DUO = { k: [0.244, 0.823, 0.083], off: -0.07,
+    blue: [0.137, 0.357, 0.784], orange: [0.945, 0.353, 0.133], paper: [0.957, 0.937, 0.902],
+    db: [1, 0.97, 0.92, 0.85, 0.77, 0.68, 0.58, 0.47, 0.35, 0.2, 0],
+    do: [0.7, 0.52, 0.38, 0.3, 0.25, 0.22, 0.2, 0.17, 0.13, 0.07, 0],
+    s: 2.2, warm: [1.5, 0.45], nc: 1.3 };
 function thumbPhoto() { return photos.thumbSame ? photos.cover : photos.thumb; }
 function renderDuo() {
     const el = document.getElementById('pf-duo');
@@ -940,15 +943,27 @@ async function saveDuo(btn) {
         c.width = img.naturalWidth; c.height = img.naturalHeight;
         const g = c.getContext('2d');
         g.drawImage(img, 0, 0);
-        const im = g.getImageData(0, 0, c.width, c.height), d = im.data, S = DUO.stops, n = S.length - 1;
-        const lut = new Uint8ClampedArray(256 * 3);
-        for (let i = 0; i < 256; i++) {
-            const t = Math.min(1, Math.max(0, i / 255)) * n, j = Math.min(n - 1, Math.floor(t)), f = t - j;
-            for (let ch = 0; ch < 3; ch++) lut[i * 3 + ch] = Math.round((S[j][ch] + (S[j + 1][ch] - S[j][ch]) * f) * 255);
-        }
+        const im = g.getImageData(0, 0, c.width, c.height), d = im.data, W = c.width;
+        const at = (arr, t) => { const n = arr.length - 1, x = Math.min(1, Math.max(0, t)) * n, j = Math.min(n - 1, Math.floor(x)); return arr[j] + (arr[j + 1] - arr[j]) * (x - j); };
+        // 網の粒：画面で見るときと同じくらいの粒になるよう、写真の幅に合わせた大きさのマス目ごとにムラをつける
+        const cell = Math.max(1.5, W / 800);
+        const rnd = (i, j, ch) => { let h = (i * 374761393 + j * 668265263 + ch * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+        const vn = (x, y, ch, s) => {   // なめらかなムラ（格子の値を補間）
+            const gx = x / s, gy = y / s, i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j;
+            const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+            const a = rnd(i, j, ch), b = rnd(i + 1, j, ch), c2 = rnd(i, j + 1, ch), e = rnd(i + 1, j + 1, ch);
+            return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + e) * u * v;
+        };
+        const noise = (x, y, ch) => Math.min(1, Math.max(0, 0.5 + DUO.nc * ((vn(x, y, ch, cell) - 0.5) * 0.5 + (vn(x, y, ch + 2, cell / 2) - 0.5) * 0.22)));
+        const B = DUO.blue, O = DUO.orange, P = DUO.paper;
+        const dot = (D, n) => Math.min(1, Math.max(0, DUO.s * (D - n) + 0.5));   // 網：その点にインクが乗るか
         for (let p = 0; p < d.length; p += 4) {
-            const l = Math.round(Math.min(255, Math.max(0, DUO.k[0] * d[p] + DUO.k[1] * d[p + 1] + DUO.k[2] * d[p + 2] + DUO.off * 255))) * 3;
-            d[p] = lut[l]; d[p + 1] = lut[l + 1]; d[p + 2] = lut[l + 2];
+            const q = p >> 2, x = q % W, y = (q - x) / W;
+            const L = (DUO.k[0] * d[p] + DUO.k[1] * d[p + 1] + DUO.k[2] * d[p + 2]) / 255 + DUO.off;
+            const db = dot(at(DUO.db, L), noise(x, y, 0));
+            const warm = Math.min(1, Math.max(0, DUO.warm[0] * (d[p] - d[p + 2]) / 255));
+            const dn = dot(Math.min(1, at(DUO.do, L) + DUO.warm[1] * warm), noise(x, y, 1));
+            for (let ch = 0; ch < 3; ch++) d[p + ch] = Math.round((1 - db * (1 - B[ch])) * (1 - dn * (1 - O[ch])) * P[ch] * 255);
         }
         g.putImageData(im, 0, 0);
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));

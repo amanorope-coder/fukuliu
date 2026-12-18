@@ -22,18 +22,18 @@
         s = String(s == null ? '' : s).replace(/[\s　]+/g, ' ').trim();
         return s.replace(/([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]) (?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々])/gu, '$1');
     }
-    // 記事のサムネイルを青とオレンジの2色刷りに（暗い所は青、明るい所はオレンジ、白は紙の色）。tools/submit.html の DUO と同じ値
+    // 記事のサムネイルを青とオレンジの2色刷りに。紙（生成り）に青インク（主版）とオレンジインクを重ねて刷ったように見せる。
+    // 青が明暗のほとんどを受け持ち、オレンジは影を締め、暖かい色の所に多めに乗る。どちらのインクも細かい粒の有る無しで刷る（リソグラフの網）ので、色面も2色の粒が混ざって見える。
+    // tools/submit.html の DUO（保存用の計算）と同じ値
     function duoFilter() {
         if (document.getElementById('fk-duo')) return;
         const d = document.createElement('div');
         d.setAttribute('aria-hidden', 'true');
         d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-        d.innerHTML = '<svg width="0" height="0" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'
-            + '<feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/>'
-            + '<feComponentTransfer><feFuncR type="table" tableValues="0.071 0.093 0.115 0.137 0.390 0.642 0.895 0.951 0.958 0.959 0.957"/><feFuncG type="table" tableValues="0.102 0.187 0.272 0.357 0.356 0.354 0.353 0.476 0.629 0.783 0.937"/><feFuncB type="table" tableValues="0.251 0.429 0.607 0.784 0.581 0.377 0.174 0.282 0.467 0.676 0.902"/></feComponentTransfer>'
-            + '</filter></svg>';
+        d.innerHTML = '<svg width="0" height="0" focusable="false">' + DUO_SVG + '</svg>';
         document.body.appendChild(d);
     }
+    const DUO_SVG = '<filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.244 0.823 0.083 0 -0.07 0.244 0.823 0.083 0 -0.07 0.244 0.823 0.083 0 -0.07 0 0 0 0 1" result="L"/><feComponentTransfer in="L" result="DB"><feFuncR type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/><feFuncG type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/><feFuncB type="table" tableValues="1 0.97 0.92 0.85 0.77 0.68 0.58 0.47 0.35 0.2 0"/></feComponentTransfer><feComponentTransfer in="L" result="DO"><feFuncR type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/><feFuncG type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/><feFuncB type="table" tableValues="0.7 0.52 0.38 0.3 0.25 0.22 0.2 0.17 0.13 0.07 0"/></feComponentTransfer><feColorMatrix in="SourceGraphic" type="matrix" values="1.5 0 -1.5 0 0 1.5 0 -1.5 0 0 1.5 0 -1.5 0 0 0 0 0 0 1" result="W"/><feComposite in="DO" in2="W" operator="arithmetic" k1="0" k2="1" k3="0.45" k4="0" result="DOW"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="7" result="T"/><feColorMatrix in="T" type="matrix" values="-1.3 0 0 0 1.15 -1.3 0 0 0 1.15 -1.3 0 0 0 1.15 0 0 0 0 1" result="N1"/><feColorMatrix in="T" type="matrix" values="0 -1.3 0 0 1.15 0 -1.3 0 0 1.15 0 -1.3 0 0 1.15 0 0 0 0 1" result="N2"/><feComposite in="DB" in2="N1" operator="arithmetic" k1="0" k2="2.2" k3="2.2" k4="-1.7000000000000002" result="DB2"/><feComposite in="DOW" in2="N2" operator="arithmetic" k1="0" k2="2.2" k3="2.2" k4="-1.7000000000000002" result="DO2"/><feComponentTransfer in="DB2" result="BL"><feFuncR type="linear" slope="-0.863" intercept="1"/><feFuncG type="linear" slope="-0.643" intercept="1"/><feFuncB type="linear" slope="-0.216" intercept="1"/></feComponentTransfer><feComponentTransfer in="DO2" result="OL"><feFuncR type="linear" slope="-0.055" intercept="1"/><feFuncG type="linear" slope="-0.647" intercept="1"/><feFuncB type="linear" slope="-0.867" intercept="1"/></feComponentTransfer><feBlend in="BL" in2="OL" mode="multiply" result="M"/><feComponentTransfer in="M"><feFuncR type="linear" slope="0.957" intercept="0"/><feFuncG type="linear" slope="0.937" intercept="0"/><feFuncB type="linear" slope="0.902" intercept="0"/></feComponentTransfer></filter>';
     duoFilter();
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
