@@ -62,11 +62,25 @@
     }
     // 記事の写真：サムネイルがあればそれ、なければカバー写真
     function artImg(a) {
-        if (a && a.thumb) return { src: a.thumb, x: a.thumbX, y: a.thumbY };
-        if (a && a.cover) return { src: a.cover, x: a.coverX, y: a.coverY };
+        if (a && a.thumb) return { src: a.thumb, x: a.thumbX, y: a.thumbY, duo: true };
+        if (a && a.cover) return { src: a.cover, x: a.coverX, y: a.coverY, duo: true };
         return null;
     }
-    function imgTag(im) { return `<img src="${esc(im.src)}" alt="" loading="lazy" style="object-position:${pos(im.x, im.y)}">`; }
+    function imgTag(im) { return `<img${im.duo ? ' class="duo"' : ''} src="${esc(im.src)}" alt="" loading="lazy" style="object-position:${pos(im.x, im.y)}">`; }
+    // 記事のサムネイルを伏流ブルーの2色刷りに（墨と青、白は紙の色）。tools/submit.html の DUO と同じ値
+    function duoFilter() {
+        if (document.getElementById('fk-duo')) return;
+        const d = document.createElement('div');
+        d.setAttribute('aria-hidden', 'true');
+        d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        d.innerHTML = '<svg width="0" height="0" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'
+            + '<feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/>'
+            + '<feComponentTransfer><feFuncR type="table" tableValues="0.067 0.102 0.137 0.549 0.953"/><feFuncG type="table" tableValues="0.075 0.208 0.357 0.651 0.941"/><feFuncB type="table" tableValues="0.110 0.467 0.784 0.847 0.910"/></feComponentTransfer>'
+            + '</filter></svg>';
+        document.body.appendChild(d);
+    }
+    duoFilter();
+
     function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
     const state = { articles: [], collabs: [], projects: [], photos: {}, filter: 'all', shown: 7, archFilter: 'all', archShown: 10, cols: 0 };

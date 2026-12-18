@@ -369,6 +369,10 @@
         .pf__btn:hover { border-color: var(--fg); }
         .pf__btn--main { background: var(--fg); border-color: var(--fg); color: #fff; }
         .pf__hint { font-size: 10.5px; color: var(--fg-mute); margin-top: 6px; line-height: 1.6; }
+        .pf__duo { margin-top: 12px; padding: 12px; background: #f3f0e8; border-radius: 3px; }
+        .pf__duo-h { font-size: 11px; font-weight: 700; margin-bottom: 8px; color: var(--fg); }
+        .pf__duo-box { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #d8d0bd; }
+        .pf__duo-box img { width: 100%; height: 100%; object-fit: cover; display: block; filter: url(#fk-duo); }
         .pf__same { display: flex !important; align-items: center; gap: 6px; text-transform: none !important; letter-spacing: .02em !important; font-size: 12px !important; color: var(--fg) !important; font-weight: 500 !important; margin: 4px 0 8px; cursor: pointer; }
         .pv-cover { margin: -8px 0 24px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; background: #ddd; }
         .pv-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -384,6 +388,8 @@
     </style>
 </head>
 <body>
+<!-- 記事サムネイルの2色刷り（strata.js / article.js と同じフィルター） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.067 0.102 0.137 0.549 0.953"/><feFuncG type="table" tableValues="0.075 0.208 0.357 0.651 0.941"/><feFuncB type="table" tableValues="0.110 0.467 0.784 0.847 0.910"/></feComponentTransfer></filter></svg>
 
 <header class="hd">
     <div class="hd__left">
@@ -508,6 +514,7 @@
                     <label>トップの一覧に出す写真（サムネイル）</label>
                     <label class="pf__same"><input type="checkbox" id="thumb-same" checked onchange="photos.thumbSame=this.checked;renderPhotoFields()"> カバーと同じ写真を使う</label>
                     <div id="pf-thumb"></div>
+                    <div id="pf-duo"></div>
                 </div>
                 <div style="margin-top:8px;padding:12px;background:var(--bg-soft);border-radius:3px;font-size:11px;color:var(--fg-mute);line-height:1.85;">
                     <strong>書式の使い方</strong><br>
@@ -902,6 +909,57 @@ function renderPhotoFields() {
         const b = document.getElementById('pfb-' + kind);
         if (b) attachPhotoFocal(b, ph);
     });
+    renderDuo();
+}
+// ── トップの一覧での見え方（伏流ブルーの2色刷り）と、その写真の保存 ──
+// DUO は strata.js / article.js の #fk-duo と同じ値（明るさを少し強めて、墨→濃い青→青→淡い青→紙の白）
+const DUO = { k: [0.2445, 0.8225, 0.083], off: -0.07,
+    stops: [[0.067, 0.075, 0.110], [0.102, 0.208, 0.467], [0.137, 0.357, 0.784], [0.549, 0.651, 0.847], [0.953, 0.941, 0.910]] };
+function thumbPhoto() { return photos.thumbSame ? photos.cover : photos.thumb; }
+function renderDuo() {
+    const el = document.getElementById('pf-duo');
+    if (!el) return;
+    const ph = thumbPhoto();
+    el.innerHTML = ph
+        ? `<div class="pf__duo"><p class="pf__duo-h">トップの一覧ではこう見えます（伏流ブルーの2色刷り）</p>
+             <div class="pf__duo-box"><img src="${photoSrc(ph)}" alt="" style="object-position:${ph.x}% ${ph.y}%"></div>
+             <div class="pf__row"><button class="pf__btn pf__btn--main" type="button" onclick="saveDuo(this)">2色刷りの写真を保存</button></div>
+             <p class="pf__hint">写真全体を2色刷りにしたJPEGをこのパソコンに保存します（SNSの告知などに）。</p></div>`
+        : '';
+}
+async function saveDuo(btn) {
+    const ph = thumbPhoto();
+    if (!ph) return;
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = '作っています…';
+    try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise((ok, ng) => { img.onload = ok; img.onerror = () => ng(new Error('写真を読み込めませんでした')); img.src = photoSrc(ph); });
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const im = g.getImageData(0, 0, c.width, c.height), d = im.data, S = DUO.stops, n = S.length - 1;
+        const lut = new Uint8ClampedArray(256 * 3);
+        for (let i = 0; i < 256; i++) {
+            const t = Math.min(1, Math.max(0, i / 255)) * n, j = Math.min(n - 1, Math.floor(t)), f = t - j;
+            for (let ch = 0; ch < 3; ch++) lut[i * 3 + ch] = Math.round((S[j][ch] + (S[j + 1][ch] - S[j][ch]) * f) * 255);
+        }
+        for (let p = 0; p < d.length; p += 4) {
+            const l = Math.round(Math.min(255, Math.max(0, DUO.k[0] * d[p] + DUO.k[1] * d[p + 1] + DUO.k[2] * d[p + 2] + DUO.off * 255))) * 3;
+            d[p] = lut[l]; d[p + 1] = lut[l + 1]; d[p + 2] = lut[l + 2];
+        }
+        g.putImageData(im, 0, 0);
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+        const title = (document.getElementById('f-title').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `fukuryu-${title || 'thumb'}-2色刷り.jpg`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { alert(e.message); }
+    btn.disabled = false; btn.textContent = label;
 }
 function attachPhotoFocal(box, ph) {
     const img = box.querySelector('img'), dot = box.querySelector('.pf__dot');
@@ -911,6 +969,8 @@ function attachPhotoFocal(box, ph) {
         ph.x = Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)));
         ph.y = Math.round(Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)));
         img.style.objectPosition = `${ph.x}% ${ph.y}%`; dot.style.left = ph.x + '%'; dot.style.top = ph.y + '%';
+        const dv = document.querySelector('#pf-duo img');
+        if (dv && ph === thumbPhoto()) dv.style.objectPosition = `${ph.x}% ${ph.y}%`;
         updatePreview();
     };
     box.addEventListener('pointerdown', e => { drag = true; box.setPointerCapture(e.pointerId); move(e); });

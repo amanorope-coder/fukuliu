@@ -806,3 +806,6 @@ a:hover .md img { transform: scale(1.035); }
     .hero__catch span { opacity: 1; filter: none; transform: none; }
     .aquifer .drop { opacity: .7; }
 }
+
+/* 記事のサムネイル：伏流ブルーの2色刷り（フィルターは JS が差し込む #fk-duo） */
+img.duo { filter: url(#fk-duo); }

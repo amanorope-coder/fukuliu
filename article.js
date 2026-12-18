@@ -22,6 +22,19 @@
         s = String(s == null ? '' : s).replace(/[\s　]+/g, ' ').trim();
         return s.replace(/([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々]) (?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー々])/gu, '$1');
     }
+    // 記事のサムネイルを伏流ブルーの2色刷りに（墨と青、白は紙の色）。tools/submit.html の DUO と同じ値
+    function duoFilter() {
+        if (document.getElementById('fk-duo')) return;
+        const d = document.createElement('div');
+        d.setAttribute('aria-hidden', 'true');
+        d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        d.innerHTML = '<svg width="0" height="0" focusable="false"><filter id="fk-duo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'
+            + '<feColorMatrix type="matrix" values="0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0.2445 0.8225 0.083 0 -0.07 0 0 0 1 0"/>'
+            + '<feComponentTransfer><feFuncR type="table" tableValues="0.067 0.102 0.137 0.549 0.953"/><feFuncG type="table" tableValues="0.075 0.208 0.357 0.651 0.941"/><feFuncB type="table" tableValues="0.110 0.467 0.784 0.847 0.910"/></feComponentTransfer>'
+            + '</filter></svg>';
+        document.body.appendChild(d);
+    }
+    duoFilter();
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
     const pos = (x, y) => `${x != null ? x : 50}% ${y != null ? y : 50}%`;
@@ -222,7 +235,7 @@
         const img = a.thumb || a.cover;
         const x = a.thumb ? a.thumbX : a.coverX, y = a.thumb ? a.thumbY : a.coverY;
         const md = img
-            ? `<span class="md"><img src="${ROOT}${esc(img)}" alt="" loading="lazy" style="object-position:${pos(x, y)}"></span>`
+            ? `<span class="md"><img class="duo" src="${ROOT}${esc(img)}" alt="" loading="lazy" style="object-position:${pos(x, y)}"></span>`
             : `<span class="md md--tp tp--${esc(a.cat)} tp--q"><span class="tp__k"><span>${esc(CAT_EN[a.cat] || 'ARTICLE')}</span><span>FUKURYU</span></span><span class="tp__t">${esc(String(a.excerpt || a.title).replace(/…$/, ''))}</span></span>`;
         return `<a class="mc rv" style="--rd:${i * 0.08}s" href="${ROOT}${esc(a.url)}">
             ${md}
@@ -327,7 +340,7 @@
                 const img = a.thumb || a.cover, x = a.thumb ? a.thumbX : a.coverX, y = a.thumb ? a.thumbY : a.coverY;
                 return `<li class="sr rv" style="--rd:${Math.min(i, 4) * 0.06}s"><a href="${ROOT}${esc(a.url)}">
                     <span class="sr__no"><small>第</small>${String(i + 1).padStart(2, '0')}<small>回</small></span>
-                    <span class="sr__img">${img ? `<img src="${ROOT}${esc(img)}" alt="" loading="lazy" style="object-position:${pos(x, y)}">` : `<span class="sr__blank">SERIES</span>`}</span>
+                    <span class="sr__img">${img ? `<img class="duo" src="${ROOT}${esc(img)}" alt="" loading="lazy" style="object-position:${pos(x, y)}">` : `<span class="sr__blank">SERIES</span>`}</span>
                     <span class="sr__txt">
                         <span class="mt"><span class="mt__c cat--${esc(a.cat)}">${esc(CATS[a.cat] || '記事')}</span><time>${esc(a.date)}</time></span>
                         <span class="sr__t">${esc(a.title)}</span>
