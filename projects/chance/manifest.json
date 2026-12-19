@@ -1,5 +1,16 @@
 {
   "screens": 4,
   "channel": "",
-  "works": []
+  "works": [],
+  "doors": [
+    {
+      "src": "projects/chance/images/door-20261219-1.jpg"
+    },
+    {
+      "src": "projects/chance/images/door-20261219-2.jpg"
+    },
+    {
+      "src": "projects/chance/images/door-20261219-3.jpg"
+    }
+  ]
 }

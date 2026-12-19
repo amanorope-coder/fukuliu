@@ -177,6 +177,12 @@
         .th-door img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; display: block; }
         .th-door .mp-box__empty { font-size: 11px; color: var(--fg-mute); }
         .th-item__im--door { aspect-ratio: 1 !important; background: #eceae1 !important; }
+        .th-stock { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 12px 0; }
+        .th-stock__it { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 3px; background: #eceae1; overflow: hidden; }
+        .th-stock__it img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; display: block; }
+        .th-stock__it b { position: absolute; left: 6px; top: 4px; font-size: 11px; }
+        .th-stock__it button { position: absolute; right: 4px; bottom: 4px; padding: 2px 6px; font-size: 10px; border: 1px solid var(--line); background: #fff; border-radius: 2px; cursor: pointer; }
+        .th-door__note { display: block; margin-top: 6px; font-size: 11px; color: var(--fg-mute); }
         .th-item__im--door img { object-fit: contain !important; mix-blend-mode: multiply; }
         .th-box__yt { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 2px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 9.5px; }
         .th-sub { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; }
@@ -764,7 +770,7 @@ Enter → 改行
                         <div>
                             <label class="pf__btn pf__btn--main">画像を選ぶ<input type="file" accept="image/*" hidden onchange="thPickDoor(this)"></label>
                             <button type="button" class="pf__btn" onclick="thClearDoor()">画像を外す</button>
-                            <p class="pf__hint" style="margin-top:8px">正方形の白い紙にドアが1枚描かれた絵（ドアは真ん中、下の端は紙の下から少し上）。白いところはタワーの壁に溶けて見えなくなるので、切り抜かなくて大丈夫です。透明な PNG でも白い紙に置いて保存します。入れなければ仮のドアが出ます。</p>
+                            <p class="pf__hint" style="margin-top:8px">正方形の白い紙にドアが1枚描かれた絵（ドアは真ん中、下の端は紙の下から少し上）。白いところはタワーの壁に溶けて見えなくなるので、切り抜かなくて大丈夫です。透明な PNG でも白い紙に置いて保存します。選ばなければ「届いたドア」の1枚目を使い、それもなければ仮のドアが出ます。</p>
                         </div>
                     </div>
                 </div>
@@ -808,6 +814,15 @@ Enter → 改行
                     <h2>話の一覧</h2>
                     <p class="note">新しい話から。押すと直せます。</p>
                     <div class="th-list" id="th-list"><p class="edit-loading">読み込み中…</p></div>
+                </div>
+                <div class="nm__panel">
+                    <h2>届いたドア</h2>
+                    <p class="note">話より先に届いたドアの絵。タワーではつぎの話の場所に「準備中」で並びます。作品を足すときにドアの絵を選ばなければ、ここの1枚目が自動でその話のドアになります。</p>
+                    <div class="th-stock" id="th-stock"></div>
+                    <div class="nm__actions">
+                        <label class="pf__btn pf__btn--main">ドアの絵を足す（まとめて選べます）<input type="file" accept="image/*" multiple hidden onchange="thAddStock(this)"></label>
+                        <span class="pf__hint" id="th-stock-msg"></span>
+                    </div>
                 </div>
                 <div class="nm__panel">
                     <h2>設定</h2>
@@ -1515,7 +1530,8 @@ const thThumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const thStatus = w => (w.status === 'soon' || !thYt(w.youtube)) ? 'soon' : 'showing';
 function thNorm(d) {
     d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
-    return { screens: Math.max(1, Math.min(12, parseInt(d.screens, 10) || 4)), channel: d.channel || '', works: Array.isArray(d.works) ? d.works : [] };
+    const doors = (Array.isArray(d.doors) ? d.doors : []).map(x => typeof x === 'string' ? x : x && x.src).filter(Boolean);
+    return { screens: Math.max(1, Math.min(12, parseInt(d.screens, 10) || 4)), channel: d.channel || '', works: Array.isArray(d.works) ? d.works : [], doors };
 }
 async function readTheater(token) {
     const f = await ghGet(TH_DIR + '/manifest.json', token);
@@ -1595,7 +1611,13 @@ function thDoorBox() {
     const box = document.getElementById('th-door'), d = th.door;
     const old = th.editing >= 0 ? th.data.works[th.editing] : null;
     const src = d.url || (old && old.door && !d.drop ? mpSrc(old.door) : '');
-    box.innerHTML = src ? `<img src="${src}" alt="" onerror="mpRetry(this)" onload="mpLoaded(this)">` : '<span class="mp-box__empty">まだありません</span>';
+    const stock = !src && !d.drop && th.data.doors && th.data.doors[0];
+    box.innerHTML = src ? `<img src="${src}" alt="" onerror="mpRetry(this)" onload="mpLoaded(this)">`
+        : stock ? `<img src="${mpSrc(stock)}" alt="" style="opacity:.55" onerror="mpRetry(this)" onload="mpLoaded(this)">`
+        : '<span class="mp-box__empty">まだありません</span>';
+    let note = box.parentNode.querySelector('.th-door__note');
+    if (!note) { note = document.createElement('span'); note.className = 'th-door__note'; box.after(note); }
+    note.textContent = stock ? '届いたドアの1枚目を使います' : '';
 }
 async function thPickDoor(input) {
     const file = input.files[0]; input.value = '';
@@ -1611,6 +1633,56 @@ function thClearDoor() {
     if (th.door.url) URL.revokeObjectURL(th.door.url);
     Object.assign(th.door, { blob: null, url: '', drop: true });
     thDoorBox();
+}
+function thStockRender() {
+    const box = document.getElementById('th-stock');
+    if (!box) return;
+    const ds = th.data.doors || [], n0 = thEpisodes(th.data.works).length;
+    box.innerHTML = ds.length ? ds.map((src, i) => `<div class="th-stock__it"><b>第${n0 + i + 1}話</b><img src="${escHTML(mpSrc(src))}" alt="" loading="lazy" onerror="mpRetry(this)" onload="mpLoaded(this)"><button type="button" onclick="thDropStock(${i})">外す</button></div>`).join('')
+        : '<p class="th-empty" style="grid-column:1/-1">いまはありません。</p>';
+}
+async function thSaveStock(token, change, msgText) {
+    const { raw, sha } = await readTheater(token);
+    const cur = (Array.isArray(raw.doors) ? raw.doors : []).map(x => typeof x === 'string' ? x : x && x.src).filter(Boolean);
+    const next = change(cur);
+    const out = Object.assign({}, raw, { doors: next.map(src => ({ src })) });
+    await ghPut(TH_DIR + '/manifest.json', token, msgText, JSON.stringify(out, null, 2), sha);
+    th.data.doors = next;
+    thStockRender(); thDoorBox();
+}
+async function thAddStock(input) {
+    const files = Array.from(input.files || []); input.value = '';
+    if (!files.length) return;
+    const token = getToken();
+    if (!token) { alert('投稿キーを入力してください。'); return; }
+    const msg = document.getElementById('th-stock-msg');
+    try {
+        const stamp = Date.now(), added = [];
+        for (let i = 0; i < files.length; i++) {
+            msg.textContent = `アップロード中… ${i + 1}/${files.length}`;
+            const blob = await compressOnWhite(files[i]);
+            const path = `${TH_DIR}/images/door-${stamp}-${i + 1}.jpg`;
+            await ghPutBinary(path, token, 'ちゃんすシアター：届いたドアの絵', await blobToBase64(blob));
+            mpLocal[path] = URL.createObjectURL(blob);
+            added.push(path);
+        }
+        await thSaveStock(token, cur => cur.concat(added), `ちゃんすシアター：届いたドアを${added.length}枚追加`);
+        msg.textContent = `✓ ${added.length}枚足しました（反映まで1〜2分）`;
+    } catch (e) { msg.textContent = '✗ ' + e.message; }
+}
+async function thDropStock(i) {
+    const src = (th.data.doors || [])[i];
+    if (!src) return;
+    const token = getToken();
+    if (!token) { alert('投稿キーを入力してください。'); return; }
+    if (!confirm('この届いたドアを外しますか？\n画像も消えます。')) return;
+    const msg = document.getElementById('th-stock-msg');
+    try {
+        msg.textContent = '保存中…';
+        await thSaveStock(token, cur => cur.filter(p => p !== src), 'ちゃんすシアター：届いたドアを外す');
+        await thDropFiles([src], token, 'ちゃんすシアター：画像を削除');
+        msg.textContent = '✓ 外しました';
+    } catch (e) { msg.textContent = '✗ ' + e.message; }
 }
 function thMatsRender() {
     const box = document.getElementById('th-mats');
@@ -1697,7 +1769,7 @@ async function loadTheaterList() {
         const token = getToken();
         th.data = token ? (await readTheater(token)).data : thNorm(await fetch('../' + TH_DIR + '/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}));
         document.getElementById('th-channel').value = th.data.channel;
-        thListRender();
+        thListRender(); thStockRender(); thDoorBox();
     } catch (e) { box.innerHTML = `<p class="edit-loading">読み込みに失敗しました: ${escHTML(e.message)}</p>`; }
 }
 function editTheater(i) {
@@ -1776,10 +1848,15 @@ async function publishTheater() {
         const date = v('th-date') || (status === 'soon' ? '' : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
         const opt = { en: v('th-en'), date: fmtDate(date), youtube, place: v('th-place'), duration: v('th-duration'), desc: document.getElementById('th-desc').value.trim(), credits: document.getElementById('th-credits').value.trim() };
         Object.keys(opt).forEach(k => { if (opt[k]) entry[k] = opt[k]; });
-        if (door) entry.door = door;
         if (poster) Object.assign(entry, { poster, posterX: th.poster.x, posterY: th.poster.y });
         if (materials.length) entry.materials = materials;
         const { raw, data, sha } = await readTheater(token);
+        // ドアの絵を選ばず外してもいなければ、届いたドアの1枚目をこの話のドアにする
+        if (!door && !th.door.drop && data.doors.length) {
+            door = data.doors[0];
+            raw.doors = data.doors.slice(1).map(src => ({ src }));
+        }
+        if (door) entry.door = door;
         if (editing) {
             const at = thFind(data.works, old);
             if (at < 0) throw new Error('元の作品が見つかりませんでした。一覧を読み直してください。');
@@ -1789,7 +1866,7 @@ async function publishTheater() {
         await ghPut(TH_DIR + '/manifest.json', token, `ちゃんすシアター：${editing ? `「${title}」を修正` : `「${title}」を追加`}`, JSON.stringify(out, null, 2), sha);
         // 差し替えた・外した前の画像は消す
         if (old) {
-            const keep = new Set([door, poster, ...materials.map(m => m.src)].filter(Boolean));
+            const keep = new Set([door, poster, ...materials.map(m => m.src), ...(raw.doors || []).map(x => x && x.src)].filter(Boolean));
             await thDropFiles([old.door, old.poster, ...(old.materials || []).map(m => m.src)].filter(p => p && !keep.has(p)), token, 'ちゃんすシアター：使わなくなった画像を削除');
         }
         result.className = 'result result--success is-visible';

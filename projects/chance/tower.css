@@ -1,0 +1,54 @@
+/* =====================================================================
+   ちゃんすシアター「ドアのタワー」の絵（tower.css）
+   ロビー（projects/chance.html）とトップの企画層のカード（index.html）で共通。描くのは tower.js
+   ===================================================================== */
+:root {
+    --tw-ink: #1d1c1a;
+    --tw-mute: #6d6a62;
+    --tw-red: #b84b3f;
+    --tw-mustard: #e3b93a;
+    --tw-hand: "Yusei Magic", "Zen Kaku Gothic New", sans-serif;
+}
+.tw-cloud { position: absolute; display: block; }
+.tw-cloud svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tw-tower svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tw-k { fill: none; stroke: var(--tw-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tw-fl { font: 600 10px var(--display); letter-spacing: .08em; fill: var(--tw-mute); }
+.tw-sign { font: 600 30px var(--display); letter-spacing: .06em; fill: var(--tw-ink); }
+.tw-sign__ja { font: 400 17px var(--tw-hand); fill: var(--tw-red); }
+.tw-floor { position: relative; }
+.tw-roof { position: relative; }
+.tw-ground { position: relative; margin-bottom: 0; }
+.tw-ground svg { margin-bottom: -2px; }
+/* ドア：アーティストの絵（白い紙は乗算で壁に溶ける）か、仮のドア */
+/* .tw-door には z-index や transform を付けない（付けると乗算が壁まで届かない） */
+.tw-door { position: absolute; display: block; aspect-ratio: 1; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tw-door__pic { position: absolute; inset: 0; display: block; mix-blend-mode: multiply; transform-origin: 50% 93%; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.tw-door__pic img, .tw-door__pic svg { display: block; width: 100%; height: 100%; }
+.tw-door:hover .tw-door__pic, .tw-door:focus-visible .tw-door__pic { transform: translateY(-3%) rotate(-2deg) scale(1.05); }
+.tw-door:focus-visible { outline: 3px dashed var(--tw-red); outline-offset: -8%; border-radius: 8px; }
+.tw-door:active .tw-door__pic { transform: translateY(-1%) rotate(1deg) scale(1.02); transition-duration: .1s; }
+/* 吹き出し：第N話・題 */
+.tw-bub { position: absolute; left: 50%; bottom: 96%; z-index: 4; width: max-content; max-width: 220px; padding: 8px 12px 9px; border: 2px solid var(--tw-ink); border-radius: 14px; background: #fffdf5;
+    font: 400 14px/1.45 var(--tw-hand); color: var(--tw-ink); text-align: left; pointer-events: none;
+    opacity: 0; transform: translate(-50%, 6px) scale(.96); transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.tw-bub::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; margin-left: -7px; background: #fffdf5; border-right: 2px solid var(--tw-ink); border-bottom: 2px solid var(--tw-ink); transform: rotate(45deg); }
+.tw-bub small { display: block; font: 600 11px var(--display); letter-spacing: .08em; color: var(--tw-mute); }
+.tw-bub .tw-st { display: block; margin-top: 3px; font-size: 11px; }
+.tw-door:hover .tw-bub, .tw-door:focus-visible .tw-bub { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.tw-st { font-style: normal; font-weight: 700; }
+.tw-st--showing { color: #2f8a4f; }
+.tw-st--soon { color: var(--tw-red); }
+/* 札・シール */
+.tw-tag { position: absolute; z-index: 3; white-space: nowrap; padding: 2px 7px 3px; border: 2px solid var(--tw-ink); font: 400 clamp(9px, 1.6vw, 12px)/1.2 var(--tw-hand); pointer-events: none; }
+.tw-tag--soon { left: 62%; top: 46%; background: #fffdf5; border-radius: 3px; transform: rotate(6deg); color: var(--tw-red); }
+.tw-tag--soon::before { content: ""; position: absolute; left: 50%; top: -11px; width: 12px; height: 10px; margin-left: -6px; border: 1.5px solid var(--tw-ink); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.tw-tag--new { right: 18%; top: 4%; background: var(--tw-mustard); border-radius: 999px; transform: rotate(-10deg); font-family: var(--display); font-weight: 600; letter-spacing: .06em; }
+/* 表札（第N話の数字） */
+.tw-plate { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.tw-plate b { font: 600 clamp(8px, 1.7vw, 12px)/1 var(--display); }
+/* つぎの部屋 */
+.tw-next { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font: 400 clamp(9px, 1.8vw, 13px)/1.4 var(--tw-hand); color: var(--tw-mute); }
+
+@media (prefers-reduced-motion: reduce) { .tw-door__pic { transition: none; } }
+.tw-door--stock { cursor: default; }

@@ -680,50 +680,33 @@ a:hover .md img { transform: scale(1.035); }
 .pj__go { display: inline-block; margin-top: 14px; font: 600 11.5px var(--display); letter-spacing: .22em; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 @media (max-width: 640px) { .pj-grid { grid-template-columns: 1fr; } }
 
-/* 映画館のカード（ちゃんすシアター）：横いっぱい。ふだんは真っ暗、カーソルを合わせると明かりがつく */
+/* ちゃんすシアターのカード：横いっぱい。青空に建つドアのタワーの上のほう（絵は projects/chance/tower.css） */
 .pj--theater { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: clamp(22px, 3vw, 44px); align-items: end; }
-.pj-cine { aspect-ratio: 21 / 9; background: #050404; isolation: isolate; }
-.pj-cine::before { content: ""; position: absolute; inset: 0; z-index: 0; background: radial-gradient(ellipse 70% 80% at 50% 18%, #3b2a22 0%, #140e0c 55%, #050404 100%); opacity: .18; transition: opacity .7s var(--ease); }
-.pj-cine__screen { position: absolute; z-index: 1; left: 25%; right: 25%; top: 7%; aspect-ratio: 16 / 9; overflow: hidden; background: #0c0a09; box-shadow: 0 0 0 1px rgba(255, 255, 255, .04); transition: box-shadow .7s var(--ease); }
-.pj-cine__screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .06; filter: grayscale(1) brightness(.6); transition: opacity .8s var(--ease), filter .8s var(--ease), transform 1.2s var(--ease); }
-.pj-cine__label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; text-align: center; color: #ffc46b; opacity: .12; transition: opacity .6s var(--ease); }
-.pj-cine.has-pic .pj-cine__label { justify-content: flex-end; padding-bottom: 7%; background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, .6)); }
-.pj-cine__label b { font: 600 clamp(14px, 2vw, 26px)/1 var(--display); letter-spacing: .16em; text-shadow: 0 0 16px rgba(255, 179, 92, .5); }
-.pj-cine__label span { font-size: clamp(11px, 1.1vw, 14px); font-weight: 700; letter-spacing: .08em; color: #f6eee2; }
-.pj-cine__beam { position: absolute; z-index: 2; left: 50%; bottom: -10%; width: 64%; height: 105%; transform: translateX(-50%); pointer-events: none; mix-blend-mode: screen;
-    background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 226, 180, .16), transparent 70%); clip-path: polygon(48% 100%, 52% 100%, 100% 0, 0 0); opacity: 0; transition: opacity .8s var(--ease); }
-.pj-cine__curtain { position: absolute; z-index: 3; top: 0; bottom: 18%; width: 17%; background: repeating-linear-gradient(90deg, #2a0a0d 0 9px, #3a0f14 9px 16px, #22080b 16px 22px); filter: brightness(.35); transition: filter .7s var(--ease); }
-.pj-cine__curtain--l { left: 0; border-radius: 0 0 60% 0; }
-.pj-cine__curtain--r { right: 0; border-radius: 0 0 0 60%; }
-.pj-cine__seats { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 26%;
-    background: radial-gradient(ellipse 28px 24px at 30px 30px, #0b0908 98%, transparent) 0 0 / 60px 46px repeat-x, radial-gradient(ellipse 28px 24px at 30px 30px, #050404 98%, transparent) 30px 14px / 60px 46px repeat-x, linear-gradient(180deg, transparent 40%, #050404 70%); }
-.pj--theater .pj__kind { z-index: 5; top: auto; bottom: 10px; background: rgba(255, 196, 107, .14); color: #ffc46b; border: 1px solid rgba(255, 196, 107, .35); }
-.pj--theater .pj__count { z-index: 5; color: #ffc46b; }
-/* 明かりがつく：カーソル・キーボード・スマホは画面に入ったとき */
-.pj--theater:hover .pj-cine::before, .pj--theater:focus-visible .pj-cine::before, .pj--theater.is-lit .pj-cine::before { opacity: 1; }
-.pj--theater:hover .pj-cine__screen img, .pj--theater:focus-visible .pj-cine__screen img, .pj--theater.is-lit .pj-cine__screen img { opacity: 1; filter: none; }
-.pj--theater:hover .pj-cine__label, .pj--theater:focus-visible .pj-cine__label, .pj--theater.is-lit .pj-cine__label { opacity: 1; }
-.pj--theater:hover .pj-cine__beam, .pj--theater:focus-visible .pj-cine__beam, .pj--theater.is-lit .pj-cine__beam { opacity: 1; }
-.pj--theater:hover .pj-cine__curtain, .pj--theater:focus-visible .pj-cine__curtain, .pj--theater.is-lit .pj-cine__curtain { filter: brightness(1); }
-.pj--theater:hover .pj-cine__screen, .pj--theater:focus-visible .pj-cine__screen, .pj--theater.is-lit .pj-cine__screen { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 0 50px rgba(255, 214, 160, .28); }
-.pj--theater:hover .pj-cine__screen img { transform: scale(1.03); }
+.pj-tw { aspect-ratio: 16 / 9; container-type: size; background: linear-gradient(180deg, #b9dbea 0%, #d0e6ee 70%, #e4ebe4 100%); }
+.pj-tw__sky { position: absolute; inset: 0; }
+/* タワーの幅はカードの 46%。低いうちは地面をカードの下の端にそろえ、高くなったら屋上を上にそろえて下へはみ出させる */
+.pj-tw__tower { position: absolute; left: 27cqw; width: 46cqw; top: max(5cqh, calc(100cqh - var(--tw-r) * 46cqw)); }
+.pj-tw .pj__kind { top: 12px; background: #fffdf5; color: var(--tw-ink); border: 2px solid var(--tw-ink); }
+.pj-tw .pj__count { right: 12px; bottom: 10px; padding: 2px 10px; border-radius: 999px; background: #fffdf5; color: var(--tw-ink); border: 2px solid var(--tw-ink); text-shadow: none; font-family: var(--display); }
+.pj-tw .tw-tag { padding: 1px 5px 2px; border-width: 1.5px; font-size: clamp(8px, .8vw, 11px); }
+.pj-tw__tx { display: block; padding-bottom: 4px; }
+.pj-tw__tx .pj__en { margin-top: 0; }
+.pj-tw__now { display: block; margin-top: 12px; font: 400 14px/1.6 var(--tw-hand); color: var(--tw-red); }
+.pj-tw__now b { font-weight: 400; margin-right: 2px; }
 .pj--theater:focus-visible { outline: none; }
-.pj--theater:focus-visible .pj-cine { outline: 3px solid var(--water); outline-offset: 4px; }
-.pj-cine__tx { display: block; padding-bottom: 4px; }
-.pj-cine__tx .pj__en { margin-top: 0; }
+.pj--theater:focus-visible .pj-tw { outline: 3px solid var(--water); outline-offset: 4px; }
+/* ドアが順に跳ねる（カーソル・キーボード・スマホは画面に入ったとき） */
+@keyframes twhop { 0%, 100% { transform: none; } 35% { transform: translateY(-7%) rotate(-3deg); } 65% { transform: translateY(0) rotate(1.5deg); } }
 @media (prefers-reduced-motion: no-preference) {
-    .pj--theater:hover .pj-cine__screen img, .pj--theater.is-lit .pj-cine__screen img { animation: pjflick .9s steps(1) 1; }
+    .pj--theater:hover .tw-door__pic, .pj--theater:focus-visible .tw-door__pic, .pj--theater.is-lit .tw-door__pic { animation: twhop .62s cubic-bezier(.3, 1.4, .5, 1) calc(var(--i, 0) * 80ms) 1 both; }
 }
-@keyframes pjflick { 0% { opacity: .3; } 12% { opacity: .9; } 22% { opacity: .4; } 34%, 100% { opacity: 1; } }
 @media (max-width: 900px) {
     .pj--theater { grid-template-columns: 1fr; gap: 0; }
-    .pj-cine__tx .pj__en { margin-top: 16px; }
+    .pj-tw__tx .pj__en { margin-top: 16px; }
 }
 @media (max-width: 640px) {
-    .pj-cine { aspect-ratio: 16 / 9; }
-    .pj-cine__screen { left: 19%; right: 19%; top: 7%; }
-    .pj-cine__curtain { width: 11%; }
-    .pj-cine__seats { height: 22%; background-size: 40px 34px, 40px 34px, auto; }
+    .pj-tw { aspect-ratio: 1 / 1; }
+    .pj-tw__tower { left: 12cqw; width: 76cqw; top: max(4cqh, calc(100cqh - var(--tw-r) * 76cqw)); }
 }
 
 /* ------------------------------------------------------------ RESPONSIVE */

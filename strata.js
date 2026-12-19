@@ -233,46 +233,30 @@
     //  企画層：projects/manifest.json の企画をカードで
     //    type: "series" … 連載（articles/manifest.json の series が企画の id の記事）
     //    type: "photos" … 写真の企画（projects/<id>/manifest.json の写真）
-    //    type: "theater" … ちゃんすシアター（projects/<id>/manifest.json の works）。横いっぱいの映画館のカード
+    //    type: "theater" … ちゃんすシアター（projects/<id>/manifest.json の works・doors）。横いっぱいのドアのタワーのカード
     // ================================================================
-    function ytId(u) {
-        u = String(u || '').trim();
-        if (/^[\w-]{11}$/.test(u)) return u;
-        const m = u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);
-        return m ? m[1] : '';
-    }
-    // 映画館のカード：真っ暗な館内に、カーソルを合わせると明かりがつき、最新作がスクリーンに映る
+    // ちゃんすシアターのカード：青空に建つ「ドアのタワー」の上のほう（絵は projects/chance/tower.js と同じ）。
+    // 新しい話ほど上の階なので、カードには屋上といちばん上の階が見え、タワーはカードの下へ続いていく。
+    // カーソルを合わせると（スマホは画面に入ると）ドアが順にぴょこっと跳ねる
     function theaterCard(p, i) {
         const data = state.photos[p.id] || {};
-        const works = (Array.isArray(data.works) ? data.works : []).filter(w => w && w.id && w.title)
-            .map((w, n) => ({ w, n, d: dkey(w.date) }))
-            .sort((a, b) => b.d.localeCompare(a.d) || b.n - a.n).map(x => x.w);
-        const showing = works.filter(w => w.status !== 'soon' && ytId(w.youtube));
-        const soon = works.filter(w => !showing.includes(w));
-        const top = showing[0];
-        let pic = '';
-        if (top) {
-            const id = ytId(top.youtube);
-            pic = top.poster
-                ? `<img src="${esc(top.poster)}" alt="" loading="lazy" style="object-position:${pos(top.posterX, top.posterY)}">`
-                : `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy">`;
-        }
-        const label = top ? `<b>NOW SHOWING</b><span>${esc(top.title)}</span>`
-            : soon[0] ? `<b>COMING SOON</b><span>${esc(soon[0].title)}</span>`
-            : `<b>COMING SOON</b>`;
-        const count = showing.length ? `上映中 ${showing.length}作` : '準備中';
+        const T = window.ChanceTower;
+        const t = T ? T.build({ data, root: '', link: false, en: p.en || 'CHANSU THEATER', ja: p.title || 'ちゃんすシアター' }) : null;
+        const eps = t ? t.eps : [];
+        const count = eps.length ? `全${eps.length}話` : t && t.stock.length ? '第1話 準備中' : '準備中';
+        const now = t && t.latest ? `<span class="pj-tw__now"><b>第${eps.indexOf(t.latest) + 1}話</b>「${esc(t.latest.title)}」上映中</span>`
+            : t && t.stock.length ? `<span class="pj-tw__now">ドアが${t.stock.length}枚届きました。第1話をお楽しみに</span>` : '';
+        const ratio = t ? ((170 + t.floors * 200 + 70) / 600).toFixed(3) : 1;
         return `<a class="pj pj--theater rv" ${href(p.url)} style="--rd:${(i % 2) * 0.08}s">
-                <span class="pj__media pj-cine${top ? ' has-pic' : ''}">
-                    <span class="pj-cine__beam"></span>
-                    <span class="pj-cine__screen">${pic}<span class="pj-cine__label">${label}</span></span>
-                    <span class="pj-cine__curtain pj-cine__curtain--l"></span><span class="pj-cine__curtain pj-cine__curtain--r"></span>
-                    <span class="pj-cine__seats"></span>
+                <span class="pj__media pj-tw" style="--tw-r:${ratio}">
+                    ${t ? `<span class="pj-tw__sky" aria-hidden="true">${T.clouds(eps.length + t.stock.length + 5, 6, 46, 64)}</span><span class="pj-tw__tower tw-tower" aria-hidden="true">${t.html}</span>` : ''}
                     <span class="pj__kind">ANIMATION</span><span class="pj__count">${count}</span>
                 </span>
-                <span class="pj-cine__tx">
+                <span class="pj-tw__tx">
                     ${p.en ? `<span class="pj__en">${esc(p.en)}</span>` : ''}
                     <span class="pj__t">${esc(p.title)}</span>
                     ${p.desc ? `<span class="pj__x">${esc(p.desc)}</span>` : ''}
+                    ${now}
                     <span class="pj__go">ENTER →</span>
                 </span>
             </a>`;
