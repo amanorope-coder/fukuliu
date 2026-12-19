@@ -92,12 +92,24 @@
 
         tower(data, en, title);
 
+        // 上映中の話のドア（と一覧）を押したら、そのまま画面いっぱいで再生する。
+        // 全画面と音つきの自動再生は「押した」その場でないと許されないので、ページを移らずにこのページの上で開く。
+        // 準備中の話・新しいタブで開く（⌘／Ctrl／Shift／中ボタン）ときは、ふつうにその話の部屋（screen.html）へ
+        main.addEventListener('click', e => {
+            const a = e.target.closest('a[data-w]');
+            if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const w = eps.find(x => x.id === a.dataset.w);
+            if (!w || statusOf(w) !== 'showing' || !ytId(w.youtube)) return;
+            e.preventDefault();
+            player(w, eps.indexOf(w) + 1, a);
+        });
+
         // 話の一覧（新しい話から）
         const list = $('#cs-list');
         if (list) list.innerHTML = eps.length ? eps.slice().reverse().map(w => {
             const no = eps.indexOf(w) + 1, st = statusOf(w);
             const meta = [w.date ? (st === 'showing' ? w.date : w.date + ' 公開予定') : '', w.place, w.duration ? `${w.duration}` : ''].filter(Boolean).map(esc).join('　');
-            return `<li><a class="tw-ep" href="${screenUrl(w, true)}">
+            return `<li><a class="tw-ep" href="${screenUrl(w, true)}" data-w="${esc(w.id)}">
                 <span class="tw-ep__im">${doorSrc(w) ? `<img class="tw-ep__door" src="${esc(doorSrc(w))}" alt="" loading="lazy">` : posterImg(w, '', false) || draftDoor(no)}</span>
                 <span class="tw-ep__no">第<b>${no}</b>話<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : '近日'}</i></span>
                 <span class="tw-ep__t">${esc(w.title)}</span>
@@ -113,6 +125,47 @@
         host.innerHTML = t.html;
         const sky = $('#cs-sky');
         if (sky) sky.innerHTML = ChanceTower.clouds(t.eps.length + 3, 3 + t.floors * 2);
+    }
+
+    // 画面いっぱいのプレーヤー（ロビー）
+    function player(w, no, from) {
+        const id = ytId(w.youtube);
+        const ov = document.createElement('div');
+        ov.className = 'tw-play';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.setAttribute('aria-label', `第${no}話「${w.title}」を再生中`);
+        ov.innerHTML = `<div class="tw-play__bar">
+                <span class="tw-play__t"><small>第${no}話</small>${esc(w.title)}</span>
+                <a class="tw-play__room" href="${screenUrl(w, true)}">この話の部屋へ（解説・資料）</a>
+                <button type="button" class="tw-play__x" aria-label="閉じる">×</button>
+            </div>
+            <div class="tw-play__v"><iframe src="${ytEmbed(id)}&fs=1" title="${esc(w.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+        document.body.appendChild(ov);
+        document.documentElement.classList.add('tw-playing');
+        // 押したその場で全画面に（できないブラウザ・iPhone は、画面いっぱいの黒い幕のまま）
+        let wasFull = false;
+        const req = ov.requestFullscreen || ov.webkitRequestFullscreen;
+        if (req) { try { const p = req.call(ov); if (p && p.then) p.then(() => { wasFull = true; }, () => {}); else wasFull = true; } catch (_) {} }
+        const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+        const close = () => {
+            if (!ov.isConnected) return;
+            document.removeEventListener('keydown', onKey, true);
+            document.removeEventListener('fullscreenchange', onFs);
+            document.removeEventListener('webkitfullscreenchange', onFs);
+            if (fsEl() === ov) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            ov.remove();
+            document.documentElement.classList.remove('tw-playing');
+            if (from && from.focus) from.focus({ preventScroll: true });
+        };
+        // 全画面を抜けたら（Esc など）閉じる
+        const onFs = () => { if (fsEl() === ov) wasFull = true; else if (wasFull) close(); };
+        const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+        document.addEventListener('keydown', onKey, true);
+        document.addEventListener('fullscreenchange', onFs);
+        document.addEventListener('webkitfullscreenchange', onFs);
+        $('.tw-play__x', ov).addEventListener('click', close);
+        $('.tw-play__x', ov).focus({ preventScroll: true });
     }
 
     // ================================================================

@@ -231,7 +231,7 @@ window.ChanceTower = (function () {
                 const st = statusOf(w);
                 const tag = st === 'soon' ? '<span class="tw-tag tw-tag--soon">近日</span>' : w === latest ? '<span class="tw-tag tw-tag--new">NEW</span>' : '';
                 html += o.link
-                    ? `<a class="tw-door tw-door--${st}" href="${esc(o.href ? o.href(w) : '#')}" aria-label="第${no}話「${esc(w.title)}」（${st === 'showing' ? '上映中' : '近日公開'}）"${d}>
+                    ? `<a class="tw-door tw-door--${st}" href="${esc(o.href ? o.href(w) : '#')}" data-w="${esc(w.id)}" aria-label="第${no}話「${esc(w.title)}」（${st === 'showing' ? '上映中' : '近日公開'}）"${d}>
                         ${pic(w.door, no)}${tag}
                         <span class="tw-bub" aria-hidden="true"><small>第${no}話</small>${esc(w.title)}<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : (w.date ? esc(w.date) + ' 公開予定' : '近日')}</i></span>
                     </a>${plate(cx, no)}`
