@@ -53,8 +53,7 @@
     // 話の並び・描画は tower.js（ChanceTower）
     const TW = window.ChanceTower;
     const program = data => ({ works: TW.episodes(data) });
-    const statusOf = TW.statusOf, draftDoor = TW.draftDoor;
-    const doorSrc = w => w && w.door ? ROOT + w.door : '';
+    const statusOf = TW.statusOf;
     const screenUrl = (w, fromLobby) => `${fromLobby ? 'chance/' : ''}screen.html?w=${encodeURIComponent(w.id)}`;
 
     Promise.all([getJSON('projects/chance/manifest.json', {}), getJSON('projects/manifest.json', [])]).then(([data, projects]) => {
@@ -71,28 +70,14 @@
     //  ドアの絵（works[].door）はアーティストが描いた正方形の画像。白い紙は乗算で壁に溶ける。
     // ================================================================
 
+    // ロビーはタワーだけ（題・説明・話の一覧は置かない。題は屋上の看板）
     function lobby(pg, data, project) {
         const title = project.title || 'ちゃんすシアター', en = project.en || 'CHANSU THEATER';
         if (project.title) { $$('[data-cs-title]').forEach(e => e.textContent = project.title); document.title = `${project.title} — FUKURYU`; }
-        if (project.en) $$('[data-cs-en]').forEach(e => e.textContent = project.en);
-        const ch = $('#cs-channel');
-        if (ch) { if (data.channel) { ch.href = data.channel; ch.hidden = false; } else ch.hidden = true; }
-
         const eps = pg.works;                                   // 第1話から
-        const showing = eps.filter(w => statusOf(w) === 'showing');
-        const latest = showing[showing.length - 1];
-        const nextUp = eps.find(w => statusOf(w) === 'soon');
-        const now = $('#cs-now');
-        if (now) now.innerHTML = eps.length
-            ? `<div><dt>いま</dt><dd>第<b>${showing.length ? eps.indexOf(latest) + 1 : 0}</b>話まで</dd></div>${nextUp ? `<div><dt>つぎの話</dt><dd>${esc(nextUp.title)}<small>${nextUp.date ? esc(nextUp.date) + ' 公開予定' : '準備中'}</small></dd></div>` : ''}`
-            : `<div><dt>いま</dt><dd>第1話を準備中</dd></div>${TW.stockOf(data).length ? `<div><dt>届いたドア</dt><dd><b>${TW.stockOf(data).length}</b>枚</dd></div>` : ''}`;
-        const cnt = $('#cs-eps');
-        if (cnt) cnt.textContent = eps.length ? `全${eps.length}話` : 'まだありません';
-        const stock = TW.stockOf(data);
-
         tower(data, en, title);
 
-        // 上映中の話のドア（と一覧）を押したら、そのまま画面いっぱいで再生する。
+        // 上映中の話のドアを押したら、そのまま画面いっぱいで再生する。
         // 全画面と音つきの自動再生は「押した」その場でないと許されないので、ページを移らずにこのページの上で開く。
         // 準備中の話・新しいタブで開く（⌘／Ctrl／Shift／中ボタン）ときは、ふつうにその話の部屋（screen.html）へ
         main.addEventListener('click', e => {
@@ -103,20 +88,6 @@
             e.preventDefault();
             player(w, eps.indexOf(w) + 1, a);
         });
-
-        // 話の一覧（新しい話から）
-        const list = $('#cs-list');
-        if (list) list.innerHTML = eps.length ? eps.slice().reverse().map(w => {
-            const no = eps.indexOf(w) + 1, st = statusOf(w);
-            const meta = [w.date ? (st === 'showing' ? w.date : w.date + ' 公開予定') : '', w.place, w.duration ? `${w.duration}` : ''].filter(Boolean).map(esc).join('　');
-            return `<li><a class="tw-ep" href="${screenUrl(w, true)}" data-w="${esc(w.id)}">
-                <span class="tw-ep__im">${doorSrc(w) ? `<img class="tw-ep__door" src="${esc(doorSrc(w))}" data-door alt="" loading="lazy">` : posterImg(w, '', false) || draftDoor(no)}</span>
-                <span class="tw-ep__no">第<b>${no}</b>話<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : '近日'}</i></span>
-                <span class="tw-ep__t">${esc(w.title)}</span>
-                ${meta ? `<span class="tw-ep__m">${meta}</span>` : ''}
-            </a></li>`;
-        }).join('') : `<li class="tw-none">${stock.length ? `第1話のドアはもうできています（タワーの1階）。公開までもう少しお待ちください。` : '最初の話を準備しています。ドアが1枚できたら、ここに並びます。'}</li>`;
-        if (list) ChanceTower.clearPaper(list);
     }
 
     function tower(data, en, ja) {

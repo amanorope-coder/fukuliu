@@ -58,28 +58,15 @@ html:has(.cs-lobby) { background: var(--tw-paper); }
 .cs-lobby .ar-foot { border-top: 0; }
 .cs-lobby a:focus-visible { outline: 3px solid var(--tw-red); outline-offset: 3px; }
 
-/* 題の帯 */
-.tw-head { padding: calc(64px + clamp(28px, 5vw, 60px)) var(--pad) clamp(28px, 4vw, 48px); }
-.tw-head__in { max-width: 1080px; margin: 0 auto; }
-.tw-crumb { margin: 0 0 16px; font-size: 12px; letter-spacing: .14em; }
-.tw-crumb a { color: var(--tw-mute) !important; text-decoration: none; border-bottom: 1px solid currentColor; }
-.tw-logo { margin: 0; }
-.tw-logo__en { display: block; font: 600 clamp(38px, 6vw, 84px)/.95 var(--display); letter-spacing: .02em; }
-.tw-logo__ja { display: block; margin-top: 12px; font: 400 clamp(20px, 2.2vw, 28px)/1.3 var(--tw-hand); }
-.tw-lead { max-width: 34em; margin: 18px 0 0; font-size: 15px; line-height: 2; }
-.tw-now { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 22px 0 0; }
-.tw-now div { display: flex; align-items: baseline; gap: 10px; padding: 8px 16px; border: 2px solid var(--tw-ink); border-radius: 999px; background: #fff; }
-.tw-now dt { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--tw-mute); }
-.tw-now dd { margin: 0; font: 400 16px var(--tw-hand); }
-.tw-now dd b { font: 600 22px var(--display); margin: 0 2px; }
-.tw-now dd small { margin-left: 8px; font: 500 11px var(--sans); color: var(--tw-mute); }
+.tw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
-/* 空とタワー */
-.tw { position: relative; overflow: hidden; padding: clamp(40px, 6vw, 80px) var(--pad) 0;
+/* 空とタワー（ページはこれだけ）。低いうちは画面の下に建ち、高くなったら上へ伸びてスクロールする */
+.tw { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; min-height: 100svh;
+    padding: calc(64px + clamp(28px, 5vw, 64px)) var(--pad) 0;
     background: linear-gradient(180deg, var(--tw-sky) 0%, #cfe6ef 72%, #e9efe9 100%); }
 .tw-sky { position: absolute; inset: 0; pointer-events: none; }
 .tw-tower { position: relative; z-index: 1; width: min(620px, 100%); margin: 0 auto; }
-.tw-hint { position: relative; z-index: 1; margin: 0; padding: 14px 0 22px; text-align: center; font: 400 13px var(--tw-hand); color: var(--tw-mute); background: #e3ded1; margin-inline: calc(var(--pad) * -1); }
+.tw-base { position: relative; z-index: 1; height: clamp(28px, 5vw, 56px); background: #e3ded1; margin-inline: calc(var(--pad) * -1); }
 
 /* 画面いっぱいのプレーヤー（ドアを押したとき） */
 html.tw-playing, html.tw-playing body { overflow: hidden; }
@@ -95,49 +82,13 @@ html.tw-playing, html.tw-playing body { overflow: hidden; }
 .tw-play__v iframe { display: block; width: 100%; height: 100%; border: 0; }
 @media (max-width: 560px) { .tw-play__room { display: none; } }
 
-/* 見出し */
-.tw-sec { max-width: 1080px; margin: 0 auto; padding: clamp(48px, 6vw, 84px) var(--pad) 0; }
-.tw-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 24px; }
-.tw-h b { font: 600 clamp(30px, 3.6vw, 46px)/1 var(--display); }
-.tw-h span { font: 400 17px var(--tw-hand); }
-.tw-h small { margin-left: auto; font-size: 12px; color: var(--tw-mute); }
-
-/* 話の一覧 */
-.tw-eps { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
-.tw-ep { display: block; height: 100%; padding: 10px 10px 16px; border: 2px solid var(--tw-ink); border-radius: 10px; background: #fff; text-decoration: none; color: inherit;
-    box-shadow: 5px 6px 0 rgba(29, 28, 26, .12); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s; }
-.tw-ep:hover { transform: translate(-2px, -3px) rotate(-.6deg); box-shadow: 8px 10px 0 rgba(29, 28, 26, .14); }
-.tw-ep__im { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; background: #e9e6dc; }
-.tw-ep__im > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.tw-ep__im > img.tw-ep__door, .tw-ep__im > svg { position: absolute; inset: 0; margin: auto; width: auto; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
-.tw-ep__no { display: flex; align-items: baseline; gap: 4px; margin-top: 12px; font: 400 14px var(--tw-hand); }
-.tw-ep__no b { font: 600 22px var(--display); }
-.tw-ep__no .tw-st { margin-left: auto; font: 700 11px var(--sans); letter-spacing: .08em; }
-.tw-ep__t { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; line-height: 1.5; }
-.tw-ep__m { display: block; margin-top: 6px; font-size: 12px; color: var(--tw-mute); }
-.tw-none { padding: 22px; border: 2px dashed rgba(29, 28, 26, .3); border-radius: 10px; font: 400 15px var(--tw-hand); color: var(--tw-mute); list-style: none; }
-
-/* このシアターについて */
-.tw-about { padding-bottom: clamp(48px, 6vw, 84px); }
-.tw-about__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.tw-about__x { margin: 0; max-width: 36em; font-size: 15px; line-height: 2.1; }
-.tw-info { margin: 0; border-top: 2px solid var(--tw-ink); }
-.tw-info div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(29, 28, 26, .18); font-size: 14px; }
-.tw-info dt { color: var(--tw-mute); }
-.tw-info dd { margin: 0; font-weight: 700; }
-.tw-btn { display: inline-flex; margin-top: 26px; padding: 10px 22px; border: 2px solid var(--tw-ink); border-radius: 999px; background: #fff; font: 700 13px var(--sans); letter-spacing: .06em; text-decoration: none; color: var(--tw-ink) !important; box-shadow: 3px 4px 0 rgba(29, 28, 26, .15); }
-.tw-btn:hover { background: var(--tw-mustard); }
-.cs-lobby .pj-tags .ar-tags { border-color: rgba(29, 28, 26, .18); }
-
 @media (max-width: 760px) {
-    .tw-head { padding-top: calc(56px + 26px); }
-    .tw { padding-left: 10px; padding-right: 10px; }
-    .tw-hint { margin-inline: -10px; }
+    .tw { padding: calc(56px + 26px) 10px 0; }
+    .tw-base { margin-inline: -10px; }
     .tw-bub { max-width: 160px; font-size: 12.5px; padding: 6px 9px 7px; }
-    .tw-about__grid { grid-template-columns: 1fr; }
 }
 @media (hover: none) { .tw-bub { display: none; } }
-@media (prefers-reduced-motion: reduce) { .tw-door__pic, .tw-ep, .tw-bub { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tw-door__pic, .tw-bub { transition: none; } }
 
 /* ================================================================ シアター（上映） */
 .cs-hall { position: relative; padding: calc(64px + 18px) var(--pad) 0; overflow: hidden;

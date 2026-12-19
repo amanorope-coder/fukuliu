@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Jost:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Yusei+Magic&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../article.css">
     <link rel="stylesheet" href="chance/tower.css?v=7">
-    <link rel="stylesheet" href="chance/chance.css?v=7">
+    <link rel="stylesheet" href="chance/chance.css?v=8">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-4FLG1F6QJ6"></script>
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4FLG1F6QJ6');</script>
 </head>
@@ -28,43 +28,16 @@
      要件は docs/chance-theater.md -->
 <body class="ar-page cs-page cs-lobby" data-root="../">
 <main class="ar cs" data-kind="page" data-on="project" data-cs="lobby">
-    <section class="tw-head" id="top" aria-labelledby="cs-name">
-        <div class="tw-head__in">
-            <p class="tw-crumb"><a href="../index.html#project">企画層 −20m</a></p>
-            <h1 class="tw-logo" id="cs-name"><span class="tw-logo__en" data-cs-en>CHANSU THEATER</span><span class="tw-logo__ja" data-cs-title>ちゃんすシアター</span></h1>
-            <p class="tw-lead">アニメーター・朴蒼樹のアニメーション連載。1話ごとに、ドアが1枚ずつ増えていきます。気になるドアを開けてみてください。</p>
-            <dl class="tw-now" id="cs-now"></dl>
-        </div>
-    </section>
-
-    <!-- ドアのタワー。絵は chance.js の tower() -->
-    <section class="tw" aria-label="ドアのタワー">
+    <h1 class="tw-sr" data-cs-title>ちゃんすシアター</h1>
+    <!-- ドアのタワーだけのページ。絵は tower.js（ChanceTower.build）、組み立ては chance.js の lobby() -->
+    <section class="tw" id="top" aria-label="ドアのタワー（ドアを押すと、その話が再生されます）">
         <div class="tw-sky" id="cs-sky" aria-hidden="true"></div>
         <div class="tw-tower" id="cs-tower"></div>
-        <p class="tw-hint">ドアを押すと、その話の部屋（シアター）に入れます</p>
-    </section>
-
-    <section class="tw-sec" id="episodes" aria-labelledby="cs-h-eps">
-        <h2 class="tw-h" id="cs-h-eps"><b>Episodes</b><span>話の一覧</span><small id="cs-eps"></small></h2>
-        <ul class="tw-eps" id="cs-list"><li class="tw-none">読み込み中…</li></ul>
-    </section>
-
-    <section class="tw-sec tw-about" id="about" aria-labelledby="cs-h-about">
-        <h2 class="tw-h" id="cs-h-about"><b>About</b><span>このシアターについて</span></h2>
-        <div class="tw-about__grid">
-            <p class="tw-about__x">アニメーター・朴蒼樹（Park Changsu）の手がけるアニメーション連載企画。さまざまな場所が舞台のショートアニメーションを制作・発表する場。完成作だけでなく、普通なら覗けない習作やドローイング、絵コンテ、タイムシートなども公開。一人の若きアニメーターの試行錯誤の全てを公開する。ドアの絵も、毎回朴さんが描いています。</p>
-            <dl class="tw-info">
-                <div><dt>作り手</dt><dd>朴蒼樹（Park Changsu）アニメーター</dd></div>
-                <div><dt>場所</dt><dd>伏流　企画層 −20m</dd></div>
-                <div><dt>上映</dt><dd>YouTube（無料・いつでも）</dd></div>
-            </dl>
-        </div>
-        <a class="tw-btn" id="cs-channel" href="#" target="_blank" rel="noopener noreferrer" hidden>YouTube チャンネルを開く</a>
-        <div class="pj-tags" id="project-tags" data-project="chance"></div>
+        <div class="tw-base" aria-hidden="true"></div>
     </section>
 </main>
 <script src="../article.js"></script>
 <script src="chance/tower.js?v=8"></script>
-<script src="chance/chance.js?v=8"></script>
+<script src="chance/chance.js?v=9"></script>
 </body>
 </html>
