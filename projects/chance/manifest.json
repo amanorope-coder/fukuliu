@@ -1,11 +1,18 @@
 {
   "screens": 4,
-  "channel": "",
-  "works": [],
-  "doors": [
+  "channel": "https://www.youtube.com/@Changs8art",
+  "works": [
     {
-      "src": "projects/chance/images/door-20261219-1.jpg"
-    },
+      "id": "w8e92377f",
+      "title": "「秘密の窓」予告",
+      "en": "Animation Teaser",
+      "status": "showing",
+      "date": "2026.12.19",
+      "youtube": "https://youtu.be/uAko6Q-b9lo",
+      "door": "projects/chance/images/door-20261219-1.jpg"
+    }
+  ],
+  "doors": [
     {
       "src": "projects/chance/images/door-20261219-2.jpg"
     },
