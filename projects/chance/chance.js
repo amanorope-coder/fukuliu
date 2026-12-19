@@ -1,8 +1,8 @@
 /* =====================================================================
    企画「ちゃんすシアター」（chance.js）
-   <main data-cs="lobby">  … ロビー（ホワイエの回廊）projects/chance.html
+   <main data-cs="lobby">  … ロビー（ドアのタワー）projects/chance.html
    <main data-cs="screen"> … シアター（上映）projects/chance/screen.html?w=作品のid
-   データは projects/chance/manifest.json（works・screens・channel）。
+   データは projects/chance/manifest.json（works・channel）。作品は公開日の古い順に第1話・第2話…
    ヘッダー・フッター・#名前は article.js が入れる。
    ===================================================================== */
 (function () {
@@ -49,20 +49,9 @@
         return `<img class="${cls}" src="${esc(src)}" alt=""${fb}${posStyle} loading="lazy">`;
     }
 
-    // ------------------------------------------------------------ 番組：新しい順に SCREEN 1 から
+    // ------------------------------------------------------------ 話の並び：古い順に第1話から（episodes() はロビーの段）
     const dkey = w => String((w && w.date) || '').replace(/[^0-9]/g, '');
-    function program(data) {
-        const works = (Array.isArray(data.works) ? data.works : []).filter(w => w && w.id && w.title)
-            .map((w, n) => ({ w, n }))
-            .sort((a, b) => {
-                const da = dkey(a.w), db = dkey(b.w);
-                if (!da !== !db) return da ? 1 : -1;              // 日付のない準備中が先頭
-                return db.localeCompare(da) || b.n - a.n;
-            }).map(x => x.w);
-        const screens = Math.max(1, Math.min(12, parseInt(data.screens, 10) || 4));
-        const slots = Array.from({ length: screens }, (_, i) => ({ no: i + 1, work: works[i] || null }));
-        return { works, slots, past: works.slice(screens), screens };
-    }
+    const program = data => ({ works: episodes(data) });
     const statusOf = w => !w ? 'empty' : (w.status === 'soon' || !ytId(w.youtube)) ? 'soon' : 'showing';
     const screenUrl = (w, fromLobby) => `${fromLobby ? 'chance/' : ''}screen.html?w=${encodeURIComponent(w.id)}`;
 
@@ -75,428 +64,265 @@
     });
 
     // ================================================================
-    //  ロビー：映画館のサイトの形（上映作品・上映スケジュール・料金・当館について）と、
-    //  ホワイエ（回廊）を歩く絵。ページをスクロールすると回廊を右斜め上へ奥まで進み、
-    //  奥まで行くとそのままページの続きへ
+    //  ロビー：ドアのタワー（集合住宅）。1話＝ドア1枚、3話で1階ぶん上に伸びる。
+    //  絵は朴蒼樹さんの絵のテイスト：少し震えた黒い手描きの線（角ではみ出す）・べた塗り・マーカーの影。
+    //  ドアの絵（works[].door）はアーティストが描いた正方形の画像。白い紙は乗算で壁に溶ける。
     // ================================================================
-    const YOUBI = '日月火水木金土';
-    const jpToday = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日（${YOUBI[d.getDay()]}）`; };
-    function withYoubi(str) {
-        const m = String(str || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
-        if (!m) return esc(str);
-        const d = new Date(+m[1], +m[2] - 1, +m[3]);
-        return `${m[1]}.${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}（${YOUBI[d.getDay()]}）`;
+    const PER = 3;                       // 1階のドアの数
+    const FW = 600, FH = 200;            // 1階ぶんの絵の座標（幅・高さ）
+    const DOOR_S = 168;                  // ドアの絵（正方形）の大きさ。ドアの下の端は紙の下から 7%
+    const SLOT_X = [228, 368, 508];      // ドアの中心
+    const FLOOR_Y = 184;                 // 床の高さ
+    const INK = '#1d1c1a';
+    const WALL = '#eceae1', WALL_SH = '#d5d1c3', SLAB = '#f5f3ec', STAIR = '#c9ccce', STAIR_SH = '#a9aeb3';
+    // 朴さんの絵から取った色：[扉, 枠, 影]
+    const DOOR_COLORS = [
+        ['#b84b3f', '#d9d8ad', '#97392f'], ['#abbdaf', '#e8e7e1', '#8c9f91'], ['#6c9b93', '#6ad5c8', '#55807a'],
+        ['#eec443', '#e8e7e1', '#cda232'], ['#55705a', '#d9d8ad', '#415a46'], ['#6193ad', '#e8e7e1', '#4b7890'],
+    ];
+    const f1 = v => (Math.round(v * 10) / 10).toString();
+    function rng(seed) {
+        let t = (seed * 2654435761) >>> 0;
+        return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
     }
-    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    // 手描きの線：両端が少しはみ出し（ときどき足りず）、真ん中がわずかにふくらむ
+    function ln(r, x1, y1, x2, y2, w) {
+        const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const e1 = -1 + r() * 6, e2 = -1 + r() * 6, bow = (r() - 0.5) * (0.8 + L * 0.012);
+        const ax = x1 - ux * e1, ay = y1 - uy * e1, bx = x2 + ux * e2, by = y2 + uy * e2;
+        const cx = (ax + bx) / 2 - uy * bow, cy = (ay + by) / 2 + ux * bow;
+        return `<path class="tw-k"${w ? ` style="stroke-width:${w}"` : ''} d="M${f1(ax)} ${f1(ay)}Q${f1(cx)} ${f1(cy)} ${f1(bx)} ${f1(by)}"/>`;
+    }
+    // 少しゆがんだ四角（塗り＋4本の線）。sides で線を描く辺を選べる（'tblr'）
+    function box(r, x, y, w, h, fill, sides = 'tblr', lw) {
+        const j = () => (r() - 0.5) * 2.2;
+        const p = [[x + j(), y + j()], [x + w + j(), y + j()], [x + w + j(), y + h + j()], [x + j(), y + h + j()]];
+        let out = fill ? `<path fill="${fill}" d="M${p.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L')}Z"/>` : '';
+        if (sides.includes('t')) out += ln(r, p[0][0], p[0][1], p[1][0], p[1][1], lw);
+        if (sides.includes('r')) out += ln(r, p[1][0], p[1][1], p[2][0], p[2][1], lw);
+        if (sides.includes('b')) out += ln(r, p[3][0], p[3][1], p[2][0], p[2][1], lw);
+        if (sides.includes('l')) out += ln(r, p[0][0], p[0][1], p[3][0], p[3][1], lw);
+        return out;
+    }
+    // マーカーの影：端の揺れた帯
+    function mk(r, x, y, w, h, color, op = 0.6) {
+        const n = Math.max(3, Math.round(w / 40)), top = [], bot = [];
+        for (let i = 0; i <= n; i++) {
+            const xx = x + w * i / n;
+            top.push(`${f1(xx)} ${f1(y + (r() - 0.5) * h * 0.35)}`);
+            bot.unshift(`${f1(xx)} ${f1(y + h + (r() - 0.5) * h * 0.45)}`);
+        }
+        return `<path fill="${color}" opacity="${op}" d="M${top.join('L')}L${bot.join('L')}Z"/>`;
+    }
+    const svgOpen = (w, h, cls) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">`;
+
+    // 仮のドア（ドアの絵がまだない話）：アーティストのドアの絵と同じ 200×200 の紙に描く
+    function draftDoor(no) {
+        const r = rng(no * 97 + 13), [fill, frame, shade] = DOOR_COLORS[(no - 1) % DOOR_COLORS.length];
+        const x = 52 + (r() - 0.5) * 4, y = 14, w = 96, h = 172;
+        let s = svgOpen(200, 200, 'tw-draft');
+        s += box(r, x, y, w, h, frame, 'tblr', 2.6);
+        s += box(r, x + 6, y + 6, w - 12, h - 12, fill, 'tblr', 2.2);
+        s += mk(r, x + 8, y + 8, w - 16, 9, shade, 0.55);
+        const v = no % 3;
+        if (v === 0) {                                           // 縦長の小窓
+            s += `<rect x="${f1(x + w * 0.42)}" y="${f1(y + 34)}" width="15" height="48" rx="7.5" fill="${frame}"/>` + `<rect x="${f1(x + w * 0.42 + 4)}" y="${f1(y + 39)}" width="7" height="38" rx="3.5" fill="#4f6150"/>`;
+            s += `<rect class="tw-k" x="${f1(x + w * 0.42)}" y="${f1(y + 34)}" width="15" height="48" rx="7.5" fill="none"/>`;
+        } else if (v === 1) {                                    // 丸い覗き窓
+            s += `<circle cx="${f1(x + w * 0.45)}" cy="${f1(y + 54)}" r="11" fill="#58605a"/><circle class="tw-k" cx="${f1(x + w * 0.45)}" cy="${f1(y + 54)}" r="11" fill="none"/>`;
+        } else {                                                 // 四角い窓
+            s += box(r, x + w * 0.3, y + 30, w * 0.4, 36, frame, 'tblr', 2) + box(r, x + w * 0.3 + 5, y + 35, w * 0.4 - 10, 26, '#22333c', '', 0);
+        }
+        s += mk(r, x + w * 0.62, y + 104, 24, 8, shade, 0.5);
+        s += v === 2
+            ? box(r, x + w * 0.56, y + 92, 26, 7, '#d0bb67', 'tblr', 1.8)                                   // レバー
+            : `<circle cx="${f1(x + w * 0.74)}" cy="${f1(y + 98)}" r="8.5" fill="${frame}"/><circle class="tw-k" cx="${f1(x + w * 0.74)}" cy="${f1(y + 98)}" r="8.5" fill="none"/>`;  // ノブ
+        return s + '</svg>';
+    }
+
+    // 1階ぶんの壁・階段・床（ドアは HTML で上に重ねる）
+    function floorArt(f, slots) {
+        const r = rng(f * 31 + 7);
+        let s = svgOpen(FW, FH, 'tw-floor__art');
+        // 外階段（左）：踊り場と、上の階へのぼる一続きの階段
+        s += box(r, 22, FLOOR_Y - 2, 94, 12, STAIR, 'tblr');
+        s += `<path fill="${STAIR}" d="M30 ${FLOOR_Y - 2}L108 6L116 6L116 18L44 ${FLOOR_Y - 2}Z"/>`;
+        s += `<path fill="${STAIR_SH}" opacity=".7" d="M44 ${FLOOR_Y - 2}L116 18L116 30L60 ${FLOOR_Y - 2}Z"/>`;
+        s += ln(r, 30, FLOOR_Y - 2, 108, 6) + ln(r, 44, FLOOR_Y - 2, 116, 18);
+        for (let i = 1; i < 9; i++) { const t = i / 9, xx = 30 + 78 * t, yy = FLOOR_Y - 2 - (FLOOR_Y - 8) * t; s += ln(r, xx, yy, xx + 6, yy + 1.5, 1.4); }
+        s += ln(r, 22, FLOOR_Y - 34, 30, FLOOR_Y - 34) + ln(r, 22, FLOOR_Y - 34, 22, FLOOR_Y - 2, 1.6);   // 手すり
+        s += ln(r, 30, FLOOR_Y - 36, 108, -24, 1.6);
+        // 壁
+        s += `<rect x="112" y="-1" width="${FW - 126}" height="${FLOOR_Y + 2}" fill="${WALL}"/>`;
+        s += mk(r, 112, 0, FW - 126, 13, WALL_SH, 0.75);
+        s += ln(r, 112, -2, 112, FLOOR_Y) + ln(r, FW - 14, -2, FW - 14, FLOOR_Y);
+        // コンクリートの型枠の穴（打ちっぱなし）
+        for (let yy = 40; yy < FLOOR_Y - 10; yy += 62) for (let xx = 150; xx < FW - 30; xx += 70) s += `<circle cx="${f1(xx + (r() - 0.5) * 3)}" cy="${f1(yy + (r() - 0.5) * 3)}" r="1.6" fill="#c3beb0"/>`;
+        // 室外機（ときどき）
+        if (r() < 0.55) s += box(r, FW - 12, 110, 11, 44, '#e2e0d8', 'tblr', 1.6);
+        // 各ドアの照明・表札・足もとの影・空き部屋
+        slots.forEach((sl, k) => {
+            const cx = SLOT_X[k];
+            if (sl.kind === 'window') {                            // 空き部屋：小さな窓
+                s += box(r, cx - 30, 62, 60, 50, '#cfe3ea', 'tblr') + ln(r, cx, 62, cx, 112, 1.6) + mk(r, cx - 30, 112, 60, 6, WALL_SH, 0.8);
+                s += `<path fill="#f0e6c8" d="M${cx - 28} 64Q${cx - 14} 84 ${cx - 24} 110L${cx - 28} 110Z"/><path fill="#f0e6c8" d="M${cx + 28} 64Q${cx + 14} 84 ${cx + 24} 110L${cx + 28} 110Z"/>`;
+                return;
+            }
+            if (sl.kind === 'next') {                              // つぎの部屋：点線のドアの形
+                s += `<rect x="${cx - 46}" y="${FLOOR_Y - 146}" width="92" height="146" rx="3" fill="none" stroke="${INK}" stroke-width="1.6" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" opacity=".55"/>`;
+                return;
+            }
+            // 照明（右上）
+            s += `<circle cx="${cx + 62}" cy="${44}" r="15" fill="#f6d778" opacity=".45"/>`;
+            s += ln(r, cx + 56, 36, cx + 62, 36, 1.6) + box(r, cx + 57, 36, 10, 15, INK, '', 0) + `<rect x="${cx + 59}" y="${40}" width="6" height="7" fill="#f3cd55"/>`;
+            // 表札
+            s += mk(r, cx + 52, 89, 26, 4, WALL_SH, 0.9) + box(r, cx + 50, 72, 28, 17, '#f4f0dd', 'tblr', 1.6);
+            // 足もとの影
+            s += mk(r, cx - 50, FLOOR_Y - 5, 100, 6, WALL_SH, 0.9);
+        });
+        // 床のスラブ
+        s += box(r, 100, FLOOR_Y, FW - 98, 16, SLAB, 'tblr');
+        s += `<text class="tw-fl" x="118" y="${FLOOR_Y + 12.5}">${f + 1}F</text>`;
+        return s + '</svg>';
+    }
+
+    // 屋上：看板・給水タンク・階段室
+    function roofArt(en, ja) {
+        const r = rng(4242), H = 170, base = H - 34;
+        let s = svgOpen(FW, H, 'tw-roof__art');
+        // 階段室
+        s += box(r, 22, base - 70, 94, 70, WALL, 'tblr') + mk(r, 22, base - 70, 94, 9, WALL_SH, 0.7) + box(r, 54, base - 44, 28, 44, '#9aa7a6', 'tblr', 1.8);
+        // 看板（脚つき）
+        s += ln(r, 196, base, 196, base - 34) + ln(r, 330, base, 330, base - 34) + ln(r, 196, base - 20, 330, base - 34, 1.4);
+        s += box(r, 140, base - 116, 246, 84, '#f4efd9', 'tblr', 2.4) + mk(r, 144, base - 40, 238, 7, '#d9cfa8', 0.8);
+        s += `<text class="tw-sign" x="263" y="${base - 76}" text-anchor="middle" textLength="${Math.min(206, en.length * 17)}" lengthAdjust="spacingAndGlyphs">${esc(en)}</text><text class="tw-sign__ja" x="263" y="${base - 52}" text-anchor="middle">${esc(ja)}</text>`;
+        s += `<circle cx="154" cy="${base - 104}" r="3" fill="#b84b3f"/><circle cx="372" cy="${base - 104}" r="3" fill="#b84b3f"/>`;
+        // 給水タンク
+        s += ln(r, 452, base, 456, base - 30) + ln(r, 520, base, 516, base - 30) + ln(r, 452, base - 14, 520, base - 26, 1.4);
+        s += box(r, 440, base - 96, 90, 66, '#7fb0c4', 'tblr') + mk(r, 444, base - 92, 82, 8, '#5f93a8', 0.7) + ln(r, 440, base - 64, 530, base - 64, 1.4);
+        // アンテナ
+        s += ln(r, 560, base, 560, base - 74, 1.6) + ln(r, 548, base - 62, 572, base - 62, 1.4) + ln(r, 551, base - 48, 569, base - 48, 1.4);
+        // パラペット（屋上の縁）
+        s += box(r, 100, base, FW - 98, H - base, SLAB, 'tblr');
+        return s + '</svg>';
+    }
+
+    // 地面：郵便受け・植木・自転車・長い影
+    function groundArt() {
+        const r = rng(777), H = 70;
+        let s = svgOpen(FW, H, 'tw-ground__art');
+        s += `<path fill="#e3ded1" d="M-2400 10L3000 10L3000 ${H + 4}L-2400 ${H + 4}Z"/>` + mk(r, -160, 12, 290, 12, '#cfc8b6', 0.8);
+        s += `<path class="tw-k" d="M-2400 10L3000 10"/>`;
+        s += box(r, 84, 0, 520, 12, '#d9d6cc', 'tblr');
+        // 自転車
+        const bike = (x, c) => `<circle class="tw-k" cx="${x}" cy="-14" r="13" fill="none"/><circle class="tw-k" cx="${x + 40}" cy="-14" r="13" fill="none"/>`
+            + `<path class="tw-k" fill="none" style="stroke:${c};stroke-width:2.4" d="M${x} -14L${x + 14} -34L${x + 32} -34L${x + 40} -14M${x + 14} -34L${x + 22} -14L${x} -14M${x + 22} -14L${x + 32} -34"/>` + ln(r, x + 10, -38, x + 18, -38, 1.8) + ln(r, x + 30, -38, x + 36, -42, 1.8);
+        s += bike(612, '#b84b3f') + bike(-64, '#6193ad');
+        // 植木鉢
+        s += `<path fill="#3aa75a" d="M560 -2Q548 -36 566 -44Q584 -38 574 -2Z"/>` + box(r, 556, -6, 22, 10, '#c97a4a', 'tblr', 1.6);
+        return s + '</svg>';
+    }
+
+    // 雲（白いべた塗り、線は少し途切れる）
+    function cloud(r) {
+        const n = 4 + Math.floor(r() * 3), parts = [];
+        for (let i = 0; i < n; i++) parts.push([30 + i * (140 / n) + r() * 10, 50 + (r() - 0.5) * 16, 22 + r() * 20]);
+        let fill = '', line = '';
+        parts.forEach(([cx, cy, rr]) => { fill += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(rr)}"/>`; });
+        parts.forEach(([cx, cy, rr]) => { const a = -Math.PI * (0.15 + r() * 0.2), b = -Math.PI * (0.8 + r() * 0.15); line += `<path class="tw-k" d="M${f1(cx + rr * Math.cos(b))} ${f1(cy + rr * Math.sin(b))}A${f1(rr)} ${f1(rr)} 0 0 1 ${f1(cx + rr * Math.cos(a))} ${f1(cy + rr * Math.sin(a))}"/>`; });
+        return `<svg class="tw-cloud__art" viewBox="0 0 200 100" aria-hidden="true" focusable="false"><g fill="#fbfaf5">${fill}<rect x="20" y="50" width="160" height="${f1(30)}" rx="15"/></g>${line}${ln(r, 24, 80, 176, 80, 1.6)}</svg>`;
+    }
+
+    // 話の並び：公開日の古い順（日付のない準備中は最後）。第1話がいちばん古い
+    function episodes(data) {
+        return (Array.isArray(data.works) ? data.works : []).filter(w => w && w.id && w.title)
+            .map((w, n) => ({ w, n }))
+            .sort((a, b) => {
+                const da = dkey(a.w), db = dkey(b.w);
+                if (!da !== !db) return da ? -1 : 1;
+                return da.localeCompare(db) || a.n - b.n;
+            }).map(x => x.w);
+    }
+    const doorSrc = w => w && w.door ? ROOT + w.door : '';
 
     function lobby(pg, data, project) {
-        // 題は projects/manifest.json から（仮称を変えたらここも変わる）
+        const title = project.title || 'ちゃんすシアター', en = project.en || 'CHANSU THEATER';
         if (project.title) { $$('[data-cs-title]').forEach(e => e.textContent = project.title); document.title = `${project.title} — FUKURYU`; }
         if (project.en) $$('[data-cs-en]').forEach(e => e.textContent = project.en);
         const ch = $('#cs-channel');
         if (ch) { if (data.channel) { ch.href = data.channel; ch.hidden = false; } else ch.hidden = true; }
 
-        walk(pg, project.en || 'CHANSU THEATER', project.title || 'ちゃんすシアター');
+        const eps = pg.works;                                   // 第1話から
+        const showing = eps.filter(w => statusOf(w) === 'showing');
+        const latest = showing[showing.length - 1];
+        const nextUp = eps.find(w => statusOf(w) === 'soon');
+        const now = $('#cs-now');
+        if (now) now.innerHTML = eps.length
+            ? `<div><dt>いま</dt><dd>第<b>${showing.length ? eps.indexOf(latest) + 1 : 0}</b>話まで</dd></div>${nextUp ? `<div><dt>つぎの話</dt><dd>${esc(nextUp.title)}<small>${nextUp.date ? esc(nextUp.date) + ' 公開予定' : '準備中'}</small></dd></div>` : ''}`
+            : '<div><dt>いま</dt><dd>最初の話を準備中</dd></div>';
+        const cnt = $('#cs-eps');
+        if (cnt) cnt.textContent = eps.length ? `全${eps.length}話` : 'まだありません';
 
-        const used = pg.slots.filter(s => s.work);
-        const showing = used.filter(s => statusOf(s.work) === 'showing');
-        const soon = used.filter(s => statusOf(s.work) === 'soon');
-        $$('[data-cs-today]').forEach(e => e.textContent = jpToday());
-        const cnt = $('#cs-count');
-        if (cnt) cnt.textContent = showing.length ? `${showing.length}作品` : 'なし';
-        const scr = $('#cs-screens');
-        if (scr) scr.textContent = `${pg.screens}スクリーン（全席自由）`;
+        tower(eps, latest, en, title);
 
-        // 上映作品（上映中／近日上映）
-        const films = $('#cs-films'), tabs = $$('[data-cs-tab]');
-        const card = s => {
-            const w = s.work, st = statusOf(w);
-            const when = st === 'showing' ? (w.date ? `${withYoubi(w.date)} より上映` : '上映中') : (w.date ? `${withYoubi(w.date)} 公開予定` : '近日上映');
-            const meta = [w.place, w.duration ? `上映時間 ${w.duration}` : ''].filter(Boolean).map(esc).join('<br>');
-            return `<li><a class="cs-film" href="${screenUrl(w, true)}">
-                <span class="cs-film__poster">${posterImg(w, '', true) || `<span class="cs-film__blank">${esc(w.title)}</span>`}<span class="cs-film__room">SCREEN <b>${s.no}</b></span></span>
-                <span class="cs-film__when">${when}</span>
-                <span class="cs-film__t">${esc(w.title)}</span>
-                ${w.en ? `<span class="cs-film__en">${esc(w.en)}</span>` : ''}
-                ${meta ? `<span class="cs-film__m">${meta}</span>` : ''}
+        // 話の一覧（新しい話から）
+        const list = $('#cs-list');
+        if (list) list.innerHTML = eps.length ? eps.slice().reverse().map(w => {
+            const no = eps.indexOf(w) + 1, st = statusOf(w);
+            const meta = [w.date ? (st === 'showing' ? w.date : w.date + ' 公開予定') : '', w.place, w.duration ? `${w.duration}` : ''].filter(Boolean).map(esc).join('　');
+            return `<li><a class="tw-ep" href="${screenUrl(w, true)}">
+                <span class="tw-ep__im">${doorSrc(w) ? `<img class="tw-ep__door" src="${esc(doorSrc(w))}" alt="" loading="lazy">` : posterImg(w, '', false) || draftDoor(no)}</span>
+                <span class="tw-ep__no">第<b>${no}</b>話<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : '近日'}</i></span>
+                <span class="tw-ep__t">${esc(w.title)}</span>
+                ${meta ? `<span class="tw-ep__m">${meta}</span>` : ''}
             </a></li>`;
-        };
-        const lists = { showing, soon };
-        tabs.forEach(t => { const b = t.querySelector('b'); if (b) b.textContent = lists[t.dataset.csTab].length; });
-        const show = (k, focus) => {
-            tabs.forEach(t => { const on = t.dataset.csTab === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
-            if (!films) return;
-            const list = lists[k];
-            films.innerHTML = list.length ? list.map(card).join('')
-                : `<li class="cs-films__none">${!used.length ? 'ただいま開館の準備中です。最初の作品の上映をお待ちください。'
-                    : k === 'showing' ? 'いま上映中の作品はありません。「近日上映」から次の作品を見られます。' : '近日上映の作品はまだありません。'}</li>`;
-        };
-        tabs.forEach((t, i) => {
-            t.addEventListener('click', () => show(t.dataset.csTab));
-            t.addEventListener('keydown', e => {
-                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                e.preventDefault();
-                show(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.csTab, true);
+        }).join('') : '<li class="tw-none">最初の話を準備しています。ドアが1枚できたら、ここに並びます。</li>';
+    }
+
+    function tower(eps, latest, en, ja) {
+        const host = $('#cs-tower');
+        if (!host) return;
+        const floors = Math.max(1, Math.ceil((eps.length + (eps.length % PER === 0 ? 1 : 0)) / PER));   // いっぱいなら次の階を建てておく
+        let html = `<div class="tw-roof">${roofArt(en, ja)}</div>`;
+        for (let f = floors - 1; f >= 0; f--) {
+            const slots = [], doors = [];
+            for (let k = 0; k < PER; k++) {
+                const i = f * PER + k, w = eps[i];
+                if (w) { slots.push({ kind: 'door' }); doors.push({ k, w, no: i + 1 }); }
+                else slots.push({ kind: i === eps.length ? 'next' : 'window' });
+            }
+            html += `<div class="tw-floor">${floorArt(f, slots)}`;
+            slots.forEach((sl, k) => {
+                const cx = SLOT_X[k];
+                if (sl.kind !== 'next') return;
+                html += `<span class="tw-next" style="left:${f1((cx - 46) / FW * 100)}%;top:${f1((FLOOR_Y - 146) / FH * 100)}%;width:${f1(92 / FW * 100)}%;height:${f1(146 / FH * 100)}%"><span>つぎの<br>部屋</span></span>`;
             });
-        });
-        show(showing.length || !soon.length ? 'showing' : 'soon');
-
-        // 本日の上映スケジュール
-        const sched = $('#cs-sched');
-        if (sched) sched.innerHTML = pg.slots.map(s => {
-            const w = s.work, st = statusOf(w);
-            const t = w ? `<span class="cs-sl__t">${esc(w.title)}${w.duration ? `<small>上映時間 ${esc(w.duration)}</small>` : ''}</span>` : '<span class="cs-sl__t cs-sl__t--none">準備中</span>';
-            const time = st === 'showing' ? '<span class="cs-sl__time"><b>0:00</b><small>（−24:00）</small></span>' : '<span class="cs-sl__time cs-sl__time--none">—</span>';
-            const act = st === 'showing' ? `<a class="cs-sl__go" href="${screenUrl(w, true)}">入場する</a>`
-                : w ? `<a class="cs-sl__go cs-sl__go--soon" href="${screenUrl(w, true)}">作品を見る</a>` : '<span class="cs-sl__go cs-sl__go--off">準備中</span>';
-            return `<li class="cs-sl cs-sl--${st}"><span class="cs-sl__no">SCREEN<b>${s.no}</b></span>${t}${time}<span class="cs-sl__st">${st === 'showing' ? '予約不要' : ''}</span>${act}</li>`;
-        }).join('');
-
-        // 過去の上映
-        const past = $('#cs-past');
-        if (past && pg.past.length) {
-            past.hidden = false;
-            const nav = $('[data-cs-nav="past"]');
-            if (nav) nav.hidden = false;
-            $('#cs-past-list').innerHTML = pg.past.map(w => `<li><a class="cs-pastw" href="${screenUrl(w, true)}">
-                <span class="cs-pastw__im">${posterImg(w, '', false) || '<i>FUKURYU</i>'}</span>
-                <span class="cs-pastw__t">${esc(w.title)}</span><span class="cs-pastw__m">${esc([w.date, w.place].filter(Boolean).join('　'))}</span></a></li>`).join('');
+            doors.forEach(({ k, w, no }) => {
+                const cx = SLOT_X[k], st = statusOf(w), src = doorSrc(w);
+                const tag = st === 'soon' ? '<span class="tw-tag tw-tag--soon">近日</span>' : w === latest ? '<span class="tw-tag tw-tag--new">NEW</span>' : '';
+                html += `<a class="tw-door tw-door--${st}" href="${screenUrl(w, true)}" aria-label="第${no}話「${esc(w.title)}」（${st === 'showing' ? '上映中' : '近日公開'}）"
+                    style="left:${f1((cx - DOOR_S / 2) / FW * 100)}%;top:${f1((FLOOR_Y - DOOR_S * 0.93) / FH * 100)}%;width:${f1(DOOR_S / FW * 100)}%">
+                    <span class="tw-door__pic">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : draftDoor(no)}</span>${tag}
+                    <span class="tw-bub" aria-hidden="true"><small>第${no}話</small>${esc(w.title)}<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : (w.date ? esc(w.date) + ' 公開予定' : '近日')}</i></span>
+                </a>
+                <span class="tw-plate" style="left:${f1((cx + 50) / FW * 100)}%;top:${f1(72 / FH * 100)}%;width:${f1(28 / FW * 100)}%;height:${f1(17 / FH * 100)}%" aria-hidden="true"><b>${no}</b></span>`;
+            });
+            html += '</div>';
         }
-    }
+        html += `<div class="tw-ground">${groundArt()}</div>`;
+        host.innerHTML = html;
 
-    // ------------------------------------------------------------ 回廊を歩く（スクロールで奥へ）
-    //  <section id="cs-walk"> の中の .cs-walk__stage が画面に貼りつき、そのあいだのスクロールで
-    //  カメラが回廊に沿って右斜め上へ進む。奥まで進むと貼りつきが外れて、ページの続きへ。
-    function walk(pg, en, ja) {
-        const sec = $('#cs-walk'), stage = sec && $('.cs-walk__stage', sec), cam = $('#cs-hallway');
-        if (!sec || !stage || !cam) return;
-        const hud = $('.cs-hud', stage), hint = $('.cs-hud__hint', stage);
-        let M = null, svg = null, top = 0, stageW = 0, stageH = 0, runway = 0, narrow = false, lastW = 0, lastH = 0, raf = 0, curNo = 0;
-
-        // フロア案内（SCREEN 1・2…）と、いま前にいるスクリーンの案内
-        const mapEl = $('.cs-hud__map', stage), nowEl = $('.cs-hud__now', stage);
-        if (mapEl) mapEl.innerHTML = pg.slots.map(s => `<li><button type="button" data-no="${s.no}" class="cs-st--${statusOf(s.work)}"><i></i>SCREEN ${s.no}</button></li>`).join('');
-        const setNow = no => {
-            if (no === curNo || !nowEl) return;
-            curNo = no;
-            const s = pg.slots[no - 1], w = s && s.work, st = statusOf(w);
-            nowEl.innerHTML = `<span class="cs-hud__no">SCREEN <b>${no}</b></span>
-                <span class="cs-hud__t">${w ? esc(w.title) : '準備中'}${w && w.en ? `<small>${esc(w.en)}</small>` : ''}</span>
-                <span class="cs-hud__st cs-st--${st}">${st === 'showing' ? '上映中' : st === 'soon' ? '近日上映' : 'まだ上映作品はありません'}</span>
-                ${w ? `<a class="cs-hud__go${st === 'showing' ? '' : ' is-soon'}" href="${screenUrl(w, true)}">${st === 'showing' ? '入場する' : '作品を見る'}</a>` : ''}`;
-            if (mapEl) $$('button', mapEl).forEach(b => b.setAttribute('aria-current', +b.dataset.no === no ? 'true' : 'false'));
-        };
-
-        const pAt = z => (z - M.zStart) / (M.zEnd - M.zStart);
-        const update = () => {
-            raf = 0;
-            if (!M) return;
-            const r = sec.getBoundingClientRect();
-            const p = runway ? clamp((top - r.top) / runway, 0, 1) : 0;
-            const z = M.zStart + (M.zEnd - M.zStart) * p;
-            const f = M.focus(z);
-            const tx = stageW * (narrow ? 0.6 : 0.46) - f[0], ty = stageH * (narrow ? 0.36 : 0.5) - f[1];
-            svg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
-            let best = 1, bd = 1e9;
-            M.screens.forEach(s => { const d = Math.abs(s.z - z); if (d < bd) { bd = d; best = s.no; } });
-            setNow(best);
-            if (hint) hint.classList.toggle('is-off', p > 0.03);
-        };
-        const goTo = (no, smooth) => {
-            const s = M && M.screens.find(x => x.no === no);
-            if (!s) return;
-            const y = scrollY + sec.getBoundingClientRect().top - top + clamp(pAt(s.z), 0, 1) * runway;
-            scrollTo({ top: Math.round(y), behavior: smooth && !REDUCED ? 'smooth' : 'auto' });
-        };
-        const layout = () => {
-            const hd = $('.hd'), nav = $('.cs-tnav');
-            top = (hd ? hd.offsetHeight : 64) + (nav ? nav.offsetHeight : 0);
-            narrow = innerWidth < 760;
-            stageW = stage.clientWidth || innerWidth;
-            stageH = Math.max(360, innerHeight - top);
-            lastW = innerWidth; lastH = innerHeight;
-            stage.style.top = top + 'px';
-            stage.style.height = stageH + 'px';
-            // 扉が2つ、ひとつの画面に収まる大きさ
-            const u = Math.round(narrow ? clamp(stageW / 9.6, 34, 56) : clamp(Math.min(stageH / 9.4, stageW / 13), 44, 84));
-            M = hallway(pg.slots, en, ja, u);
-            cam.innerHTML = M.html;
-            svg = $('svg', cam);
-            const a = M.focus(M.zStart), b = M.focus(M.zEnd);
-            runway = Math.round((M.zEnd - M.zStart) * (narrow ? 62 : 78));
-            sec.style.height = (stageH + runway) + 'px';
-            curNo = 0;
-            update();
-        };
-        layout();
-        addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
-        let rt = 0;
-        addEventListener('resize', () => {
-            clearTimeout(rt);
-            rt = setTimeout(() => {
-                // スマホでアドレスバーが出入りするだけ（高さが少し変わるだけ）のときは描き直さない
-                if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 140) return;
-                layout();
-            }, 150);
-        });
-        if (mapEl) mapEl.addEventListener('click', e => { const b = e.target.closest('button[data-no]'); if (b) goTo(+b.dataset.no, true); });
-        // キーボードで扉を選んだら、その扉の前まで進む
-        cam.addEventListener('focusin', e => { const a = e.target.closest('[data-no]'); if (a) goTo(+a.dataset.no, false); });
-        if (hud) hud.hidden = false;
-    }
-
-    // ------------------------------------------------------------ 回廊の絵（吹抜屋台）
-    //  屋根も手前の壁も描かず、斜め上から見下ろす平行な遠近法。回廊はまっすぐ右斜め上へ伸びる。
-    //  扉は左の壁だけ。壁から凹んだところに、回廊から斜めの壁があり（入口の方を向く）、
-    //  クッションの棚と両開きの扉。扉の右の壁には横長の上映バナー。
-    //  座標：x 回廊の幅方向（左の壁が 0、凹みは −）、y 高さ、z 奥行き（入口が 0）
-    function hallway(slots, en, ja, u) {
-        const c = 0.72, s = 0.36;                          // 奥行き1につき右へ c、上へ s
-        const H = 2.7, W = 4.4, T = 0.16;                  // 壁の高さ・回廊の幅・壁の厚み
-        const PSI = 48 * Math.PI / 180, SN = Math.sin(PSI), CS = Math.cos(PSI);   // 扉の壁の向き（回廊から 48°）
-        const Fw = 2.4, X = Fw * SN, Zf = Fw * CS;         // 扉の壁の幅・凹みの深さ・奥行き
-        const FL = X / c * 1.12;                           // 凹みの手前の壁（視線に沿わせて扉を隠さない）
-        const LB = 5.0, E = 2.2, TAIL = 2.6;               // バナーの壁・入口・突き当たりまで
-        const STEP = FL + Zf + LB;
-        const L = E + slots.length * STEP + TAIL;
-        const kxD = SN + CS * c;                           // 扉の壁の横の縮み
-        const P = (x, y, z) => [+((x + z * c) * u).toFixed(1), +(-(y + z * s) * u).toFixed(1)];
-        const poly = (a, attrs) => `<polygon points="${a.map(p => P(p[0], p[1], p[2]).join(',')).join(' ')}" ${attrs}/>`;
-        const FLOOR = `matrix(${u} 0 ${c * u} ${-s * u} 0 0)`;   // 床（x, z）
-        // 立っている面：o は左上の点、d は横の向き。面の中の座標は（左からの距離, 上からの深さ）
-        const plane = (o, d) => { const q = P(o[0], o[1], o[2]); return `matrix(${((d[0] + d[2] * c) * u).toFixed(2)} ${(-d[2] * s * u).toFixed(2)} 0 ${u} ${q[0]} ${q[1]})`; };
-        const fit = (t, max) => { t = String(t || ''); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
-        const f2 = v => +v.toFixed(3);
-        const m = 30;
-        const minX = Math.floor(-(T + 0.3) * u - m), maxX = Math.ceil((W + T + L * c) * u + m);
-        const minY = Math.floor(-(H + 0.2 + L * s) * u - m), maxY = Math.ceil(0.3 * u + m);
-        const vw = maxX - minX, vh = maxY - minY;
-
-        const G = slots.map((slot, i) => {
-            const zA = E + i * STEP, z0 = zA + FL, zB = z0 + Zf, zE = zB + LB;
-            return { slot, i, no: slot.no, zA, z0, zB, zE };
-        });
-
-        let svg = `<svg class="cs-hw" width="${vw}" height="${vh}" viewBox="${minX} ${minY} ${vw} ${vh}" role="group" aria-label="ホワイエの回廊。左の壁にスクリーンの扉が並ぶ（手前から SCREEN 1、2…）">
-        <defs>
-            <radialGradient id="cs-pool"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".55"/><stop offset=".55" stop-color="#ffb35c" stop-opacity=".12"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
-            <radialGradient id="cs-bpool"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".22"/><stop offset=".6" stop-color="#9fb8e8" stop-opacity=".05"/><stop offset="1" stop-color="#9fb8e8" stop-opacity="0"/></radialGradient>
-            <radialGradient id="cs-wash"><stop offset="0" stop-color="#ffd59a" stop-opacity=".34"/><stop offset=".6" stop-color="#ffb35c" stop-opacity=".06"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
-            <radialGradient id="cs-endglow" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".28"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
-            <linearGradient id="cs-bnshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
-            <linearGradient id="cs-bnsoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1416"/><stop offset="1" stop-color="#120a0b"/></linearGradient>
-            <pattern id="cs-carpet" width=".5" height=".5" patternUnits="userSpaceOnUse">
-                <rect width=".5" height=".5" fill="#2b0f15"/>
-                <path d="M.25 .04 L.46 .25 L.25 .46 L.04 .25Z" fill="none" stroke="#4a1c24" stroke-width=".02"/>
-                <circle cx=".25" cy=".25" r=".035" fill="#5a2630"/>
-            </pattern>
-            <pattern id="cs-runner" width=".4" height=".4" patternUnits="userSpaceOnUse">
-                <rect width=".4" height=".4" fill="#5c1622"/>
-                <path d="M0 .2 L.2 0 L.4 .2 L.2 .4Z" fill="none" stroke="#7a2632" stroke-width=".018"/>
-                <circle cx=".2" cy=".2" r=".03" fill="#b0803e" fill-opacity=".55"/>
-            </pattern>
-            <pattern id="cs-panel" width=".3" height="4" patternUnits="userSpaceOnUse">
-                <rect width=".012" height="4" fill="#000" fill-opacity=".22"/><rect x=".012" width=".008" height="4" fill="#fff" fill-opacity=".035"/>
-            </pattern>
-            <linearGradient id="cs-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e1b26"/><stop offset=".55" stop-color="#6c111b"/><stop offset="1" stop-color="#4a0a12"/></linearGradient>
-            <linearGradient id="cs-brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6630"/><stop offset=".5" stop-color="#e2bf78"/><stop offset="1" stop-color="#8a6630"/></linearGradient>
-            <pattern id="cs-tuft" width=".13" height=".17" patternUnits="userSpaceOnUse">
-                <path d="M0 .085 L.065 0 L.13 .085 L.065 .17Z" fill="none" stroke="#3a060c" stroke-width=".012"/>
-                <path d="M0 .085 L.065 0 L.13 .085" fill="none" stroke="#a8323d" stroke-opacity=".35" stroke-width=".006" transform="translate(0 .008)"/>
-                <circle cx=".065" cy="0" r=".012" fill="#d8b46c"/><circle cx="0" cy=".085" r=".012" fill="#d8b46c"/><circle cx=".13" cy=".085" r=".012" fill="#d8b46c"/><circle cx=".065" cy=".17" r=".012" fill="#d8b46c"/>
-            </pattern>
-            <radialGradient id="cs-inglow" cx=".5" cy=".78" r=".75"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".35" stop-color="#e0843c" stop-opacity=".85"/><stop offset="1" stop-color="#2a0806" stop-opacity=".95"/></radialGradient>
-        </defs>`;
-
-        // 重厚な赤い扉（ボタン留めの革張り・真鍮の縁・丸窓・押し板）。a=0 が蝶番
-        const leaf = (dw, dh) => `
-            <rect class="cs-leaf" width="${dw}" height="${dh}" fill="url(#cs-red)"/>
-            <rect x=".045" y=".05" width="${f2(dw - 0.09)}" height="${f2(dh - 0.24)}" fill="url(#cs-tuft)"/>
-            <rect class="cs-trim" x=".03" y=".035" width="${f2(dw - 0.06)}" height="${f2(dh - 0.07)}"/>
-            <rect x=".03" y="${f2(dh - 0.17)}" width="${f2(dw - 0.06)}" height=".135" fill="url(#cs-brass)" opacity=".75"/>
-            <circle class="cs-win" cx="${f2(dw / 2)}" cy=".36" r=".085"/>
-            <circle cx="${f2(dw / 2)}" cy=".36" r=".085" fill="none" stroke="url(#cs-brass)" stroke-width=".028"/>
-            <rect x="${f2(dw - 0.11)}" y="${f2(dh * 0.4)}" width=".04" height="${f2(dh * 0.3)}" rx=".02" fill="url(#cs-brass)"/>
-            <rect class="cs-leaf__shade" width="${dw}" height="${dh}"/>`;
-        // 面の中の文字（面の縮みを打ち消して読みやすく）
-        const txt = (k, a, t, str, size, cls, anchor) => `<g transform="translate(${f2(a)} ${f2(t)}) scale(${f2(clamp(1 / k, 0.7, 1.5))} 1)"><text class="${cls}" text-anchor="${anchor || 'middle'}" font-size="${size}">${str}</text></g>`;
-        // 左の壁（x=0）の一枚
-        const WALL = (z, len, inner) => `<g transform="${plane([0, H, z], [0, 0, 1])}">
-            <rect class="cs-wall" width="${f2(len)}" height="${H}"/>
-            <rect width="${f2(len)}" height="${H}" fill="url(#cs-panel)"/>
-            ${inner || ''}
-            <rect width="${f2(len)}" height=".07" fill="#2f2325"/>
-            <rect y="${f2(H - 0.12)}" width="${f2(len)}" height=".12" fill="#170f10"/>
-        </g>`;
-
-        // 横長の上映バナー（扉の右の壁）
-        const banner = g => {
-            const w = g.slot.work, st = statusOf(w), img = w ? posterOf(w, false) : '';
-            const a0 = 0.42, a1 = LB - 0.38, t0 = 0.36, t1 = 1.92, bw = a1 - a0, bh = t1 - t0, cap = 0.34;
-            const ix = a0 + 0.06, iy = t0 + 0.06, iw = bw - 0.12, ih = bh - 0.12 - cap;
-            const label = st === 'showing' ? '上映中' : st === 'soon' ? '近日上映' : '準備中';
-            let face;
-            if (img) face = `<image class="cs-bn__img" href="${esc(img)}" x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" preserveAspectRatio="xMidYMid slice"/>
-                <rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="url(#cs-bnshade)"/>`;
-            else face = `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="url(#cs-bnsoon)"/>
-                ${txt(c, a0 + bw / 2, iy + ih / 2 + 0.02, w ? esc(fit(w.title, 12)) : 'COMING SOON', w ? 0.24 : 0.26, w ? 'cs-bn__big cs-bn__big--ja' : 'cs-bn__big')}
-                ${txt(c, a0 + bw / 2, iy + ih / 2 + 0.3, w && w.en ? esc(fit(w.en, 26)) : w ? '近日上映' : 'スクリーンの準備中です', 0.095, 'cs-bn__sub')}`;
-            return `<ellipse cx="${f2(a0 + bw / 2)}" cy="${f2(t0 + bh / 2)}" rx="${f2(bw * 0.62)}" ry="${f2(bh * 0.9)}" fill="url(#cs-wash)" class="cs-wash"/>
-                <rect class="cs-bn__glow" x="${f2(a0 - 0.05)}" y="${f2(t0 - 0.05)}" width="${f2(bw + 0.1)}" height="${f2(bh + 0.1)}" rx=".04"/>
-                <rect class="cs-bn" x="${f2(a0)}" y="${f2(t0)}" width="${f2(bw)}" height="${f2(bh)}" rx=".03"/>
-                ${face}
-                <rect x="${f2(ix)}" y="${f2(t1 - 0.06 - cap)}" width="${f2(iw)}" height="${f2(cap)}" fill="#0b0708"/>
-                ${txt(c, ix + 0.14, t1 - 0.06 - cap / 2 + 0.05, `SCREEN ${g.no}`, 0.13, 'cs-bn__no', 'start')}
-                ${w ? txt(c, ix + 1.45, t1 - 0.06 - cap / 2 + 0.05, esc(fit(w.title, 12)), 0.13, 'cs-bn__t', 'start') : ''}
-                ${txt(c, ix + iw - 0.14, t1 - 0.06 - cap / 2 + 0.05, label, 0.11, `cs-bn__st cs-st--${st}`, 'end')}`;
-        };
-
-        // 凹みの中：入口の方を向いた斜めの壁（サイン・扉）と、クッションの棚
-        const alcove = g => {
-            const w = g.slot.work, st = statusOf(w), i = g.i, img = w ? posterOf(w, false) : '';
-            const dA0 = 1.0, dA1 = 2.22, tD = 0.98, dw = (dA1 - dA0) / 2, dh = H - tD, dc = (dA0 + dA1) / 2;
-            const wp = a => [-X + a * SN, g.z0 + a * CS];               // 扉の壁の上の点（平面 x, z）
-            const off = (p, d) => [p[0] + CS * d, p[1] - SN * d];        // 回廊の方へ d だけ出す
-            let o = '';
-            // 扉の壁
-            o += `<g transform="${plane([-X, H, g.z0], [SN, 0, CS])}">
-                <clipPath id="cs-fw${i}"><rect width="${Fw}" height="${H}"/></clipPath>
-                <rect class="cs-fac" width="${Fw}" height="${H}"/>
-                <rect width="${Fw}" height="${H}" fill="url(#cs-panel)"/>
-                <ellipse class="cs-wash" cx="${f2(dc)}" cy=".4" rx="1.2" ry="1.2" fill="url(#cs-wash)" clip-path="url(#cs-fw${i})"/>
-                <rect width="${Fw}" height=".07" fill="#2f2325"/>
-                <rect y="${f2(H - 0.1)}" width="${Fw}" height=".1" fill="#120a0b"/>
-                <rect class="cs-sign" x="${f2(dA0 - 0.1)}" y=".14" width="${f2(dA1 - dA0 + 0.2)}" height=".5" rx=".03"/>
-                ${txt(kxD, dc, 0.5, `<tspan font-size=".13" class="cs-sign__s">SCREEN</tspan><tspan dx=".06">${g.no}</tspan>`, 0.3, 'cs-sign__t')}
-                <rect class="cs-board" x="${f2(dA0 - 0.1)}" y=".7" width="${f2(dA1 - dA0 + 0.2)}" height=".17" rx=".02"/>
-                ${txt(kxD, dc, 0.82, w ? `${st === 'showing' ? '● 上映中' : '近日上映'}　${esc(fit(w.title, 9))}` : '準備中', 0.075, `cs-board__t cs-st--${st}`)}
-                <rect x="${f2(dA0 - 0.07)}" y="${f2(tD - 0.07)}" width="${f2(dA1 - dA0 + 0.14)}" height="${f2(dh + 0.07)}" fill="#0f0808"/>
-                <clipPath id="cs-dw${i}"><rect x="${dA0}" y="${tD}" width="${f2(dA1 - dA0)}" height="${f2(dh)}"/></clipPath>
-                <g clip-path="url(#cs-dw${i})">
-                    <rect x="${dA0}" y="${tD}" width="${f2(dA1 - dA0)}" height="${f2(dh)}" fill="#070404"/>
-                    <rect class="cs-in" x="${dA0}" y="${tD}" width="${f2(dA1 - dA0)}" height="${f2(dh)}" fill="url(#cs-inglow)"/>
-                    ${img ? `<image class="cs-glimpse" href="${esc(img)}" x="${f2(dc - 0.3)}" y="${f2(tD + 0.24)}" width=".6" height=".34" preserveAspectRatio="xMidYMid slice"/>` : ''}
-                    <g transform="translate(${dA0} ${tD})"><g class="cs-door">${leaf(f2(dw), f2(dh))}</g></g>
-                    <g transform="translate(${dA1} ${tD}) scale(-1 1)"><g class="cs-door">${leaf(f2(dw), f2(dh))}</g></g>
-                </g>
-                <rect class="cs-dframe" x="${dA0}" y="${tD}" width="${f2(dA1 - dA0)}" height="${f2(dh)}"/>
-            </g>`;
-            // クッションの棚（お子さま用の座高クッションが積んである）
-            const sa0 = 0.1, sa1 = 0.84, sh = 1.3, sd = 0.34, sw = sa1 - sa0;
-            const BL = wp(sa0), BR = wp(sa1), FL_ = off(BL, sd), FR = off(BR, sd);
-            o += poly([[BL[0], 0, BL[1]], [FL_[0], 0, FL_[1]], [FL_[0], sh, FL_[1]], [BL[0], sh, BL[1]]], 'fill="#140d0d"');
-            o += poly([[BL[0], sh, BL[1]], [BR[0], sh, BR[1]], [FR[0], sh, FR[1]], [FL_[0], sh, FL_[1]]], 'fill="#3b2d27"');
-            let shelf = `<rect width="${f2(sw)}" height="${sh}" fill="#1c1414"/>`;
-            [0.05, 0.47, 0.89].forEach(t => {
-                for (let k = 0; k < 2; k++) {
-                    const cx = 0.05 + k * (sw / 2 - 0.02), cw = sw / 2 - 0.07;
-                    for (let j = 0; j < 4; j++) {
-                        const cy = t + 0.33 - (j + 1) * 0.075;
-                        shelf += `<rect class="cs-cush${(j + k) % 3 === 0 ? ' cs-cush--b' : ''}" x="${f2(cx)}" y="${f2(cy)}" width="${f2(cw)}" height=".068" rx=".03"/>`;
-                    }
-                }
-                shelf += `<rect y="${f2(t + 0.33)}" width="${f2(sw)}" height=".05" fill="#4a3a30"/>`;
-            });
-            shelf += `<rect width="${f2(sw)}" height="${sh}" fill="none" stroke="#5a4636" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
-            o += `<g transform="${plane([FL_[0], sh, FL_[1]], [SN, 0, CS])}">${shelf}</g>`;
-            // 凹みの手前の壁（ほとんど真横から見えるので細い）
-            const len = Math.hypot(X, FL);
-            o += `<g transform="${plane([0, H, g.zA], [-X / len, 0, FL / len])}"><rect width="${f2(len)}" height="${H}" fill="#1d1415"/></g>`;
-            return o;
-        };
-
-        const group = g => {
-            const w = g.slot.work, st = statusOf(w);
-            const dp = [-X + 1.61 * SN + CS * 1.0, g.z0 + 1.61 * CS - SN * 1.0];
-            const pools = `<g transform="${FLOOR}">
-                <ellipse class="cs-pool" cx="${f2(dp[0])}" cy="${f2(dp[1])}" rx="1.3" ry="1.2" fill="url(#cs-pool)"/>
-                <ellipse class="cs-bpool" cx="1.1" cy="${f2(g.zB + LB / 2)}" rx="1.5" ry="2.2" fill="url(#cs-bpool)"/>
-            </g>`;
-            const body = pools + WALL(g.zB, LB, banner(g)) + alcove(g);
-            const label = w ? `SCREEN ${g.no}　${w.title}（${st === 'showing' ? '上映中' : '近日上映'}）` : `SCREEN ${g.no}（準備中）`;
-            return w
-                ? `<a class="cs-th cs-th--${st}" href="${screenUrl(w, true)}" data-no="${g.no}" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</a>`
-                : `<g class="cs-th cs-th--empty" data-no="${g.no}" role="img" aria-label="${esc(label)}">${body}</g>`;
-        };
-
-        // 床（絨毯・中央の通路・足元の灯り）。左の縁は凹みに沿う
-        let edge = '';
-        G.slice().reverse().forEach(g => { edge += ` L0 ${f2(g.zB)} L${f2(-X)} ${f2(g.z0)} L0 ${f2(g.zA)}`; });
-        const floorPath = `M0 0 L${W} 0 L${W} ${f2(L)} L0 ${f2(L)}${edge} Z`;
-        const rx0 = W / 2 - 0.5;
-        svg += poly([[-T, 0, 0], [W + T, 0, 0], [W + T, -0.16, 0], [-T, -0.16, 0]], 'fill="#140a0c"');
-        svg += `<g transform="${FLOOR}">
-            <path d="${floorPath}" fill="url(#cs-carpet)"/>
-            <path d="${floorPath}" fill="#000" fill-opacity=".2"/>
-            <rect x="${rx0}" y="0" width="1.6" height="${f2(L)}" fill="url(#cs-runner)"/>
-            <rect x="${rx0}" y="0" width=".035" height="${f2(L)}" fill="url(#cs-brass)" opacity=".7"/>
-            <rect x="${f2(rx0 + 1.565)}" y="0" width=".035" height="${f2(L)}" fill="url(#cs-brass)" opacity=".7"/>
-            ${Array.from({ length: Math.floor(L / 0.6) }, (_, k) => { const z = f2(0.3 + k * 0.6); return `<circle cx="${f2(rx0 - 0.1)}" cy="${z}" r=".026" class="cs-led"/><circle cx="${f2(rx0 + 1.7)}" cy="${z}" r=".026" class="cs-led"/>`; }).join('')}
-            <rect x="0" y="0" width="${W}" height=".05" fill="url(#cs-brass)" opacity=".6"/>
-        </g>`;
-        // 突き当たり：館名の看板と非常口
-        const sx = W / 2 - 1.55, sw = 3.1;
-        let bl = '';
-        for (let x = sx + 0.1; x <= sx + sw - 0.1 + 1e-6; x += 0.148) bl += `M${f2(x - 0.024)} .49a.024 .024 0 1 0 .048 0a.024 .024 0 1 0 -.048 0M${f2(x - 0.024)} 1.21a.024 .024 0 1 0 .048 0a.024 .024 0 1 0 -.048 0`;
-        svg += `<g transform="${plane([0, H, L], [1, 0, 0])}">
-            <rect width="${W}" height="${H}" fill="#211617"/>
-            <rect width="${W}" height="${H}" fill="url(#cs-panel)"/>
-            <ellipse cx="${W / 2}" cy="1.3" rx="2.1" ry="1.1" fill="url(#cs-endglow)"/>
-            <rect x="${sx}" y=".42" width="${sw}" height=".86" rx=".04" fill="#0d0708" stroke="#a8823f" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-            <path class="cs-bulb" d="${bl}"/>
-            <text class="cs-end__t" x="${W / 2}" y=".93" text-anchor="middle" font-size=".28">${esc(en)}</text>
-            <text class="cs-end__s" x="${W / 2}" y="1.12" text-anchor="middle" font-size=".11">${esc(ja)}</text>
-            <rect x="${f2(W - 0.95)}" y="1.5" width=".62" height=".24" rx=".02" fill="#13894e"/>
-            <text x="${f2(W - 0.64)}" y="1.665" text-anchor="middle" font-size=".12" fill="#e8fff2">EXIT</text>
-            <rect y="${f2(H - 0.1)}" width="${W}" height=".1" fill="#120a0b"/>
-        </g>`;
-        // 奥から手前へ：突き当たり手前の壁 → 各スクリーン（バナーの壁・凹み）→ 入口の壁
-        const zLast = G.length ? G[G.length - 1].zE : E;
-        svg += WALL(zLast, L - zLast, '');
-        G.slice().reverse().forEach(g => { svg += group(g); });
-        // 入口の壁：フロア案内
-        const zA1 = G.length ? G[0].zA : L;
-        svg += WALL(0, zA1, `<rect class="cs-dir" x=".35" y=".55" width="${f2(Math.max(0.6, zA1 - 0.7))}" height=".72" rx=".03"/>
-            ${txt(c, zA1 / 2, 0.83, 'SCREEN', 0.12, 'cs-dir__s')}
-            ${txt(c, zA1 / 2, 1.1, `1–${G.length}`, 0.22, 'cs-dir__t')}`);
-        // 壁の天端（屋根を外した切り口）：凹みに沿って一続きに
-        const pts = [[0, 0]];
-        G.forEach(g => { pts.push([0, g.zA], [-X, g.z0], [0, g.zB]); });
-        pts.push([0, L]);
-        const offs = pts.map((p, k) => {
-            const nrm = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
-            const n1 = k > 0 ? nrm(pts[k - 1], p) : nrm(p, pts[k + 1]);
-            const n2 = k < pts.length - 1 ? nrm(p, pts[k + 1]) : n1;
-            const dot = n1[0] * n2[0] + n1[1] * n2[1];
-            const sc = T / Math.max(0.35, 1 + dot);
-            return [p[0] + (n1[0] + n2[0]) * sc, p[1] + (n1[1] + n2[1]) * sc];
-        });
-        svg += poly(pts.map(p => [p[0], H, p[1]]).concat(offs.slice().reverse().map(p => [p[0], H, p[1]])), 'class="cs-cap"');
-        svg += poly([[0, H, L], [W + T, H, L], [W + T, H, L + T], [offs[offs.length - 1][0], H, L + T]], 'class="cs-cap"');
-        svg += poly([[-T, 0, 0], [0, 0, 0], [0, H, 0], [-T, H, 0]], 'fill="#120c0d"');
-        // 右の低い壁（手前の壁は切り取って低く）
-        const ph = 0.34;
-        svg += poly([[W + T, 0, 0], [W + T, 0, L], [W + T, ph, L], [W + T, ph, 0]], 'fill="#1c1415"');
-        svg += poly([[W, ph, 0], [W + T, ph, 0], [W + T, ph, L], [W, ph, L]], 'class="cs-cap"');
-        svg += poly([[W, 0, 0], [W + T, 0, 0], [W + T, ph, 0], [W, ph, 0]], 'fill="#120c0d"');
-        // 入口のポール（ロープは外してある＝どうぞお入りください）
-        const zP = 0.4, xa = W / 2 - 0.55, xb = W / 2 + 0.55, hp = 0.95;
-        const post = x => {
-            const b = P(x, 0, zP), t = P(x, hp, zP);
-            return `<g transform="${FLOOR}"><ellipse cx="${x}" cy="${zP}" rx=".13" ry=".13" fill="#5a4426"/></g>
-                <line x1="${b[0]}" y1="${b[1]}" x2="${t[0]}" y2="${t[1]}" stroke="url(#cs-brass)" stroke-width="${f2(u * 0.045)}"/>
-                <circle cx="${t[0]}" cy="${t[1]}" r="${f2(u * 0.05)}" fill="#e2bf78"/>`;
-        };
-        const ta = P(xa, hp - 0.06, zP), fl = P(xa + 0.28, 0.02, zP - 0.18);
-        svg += post(xa) + post(xb) + `<path class="cs-rope" stroke-width="${f2(u * 0.05)}" d="M${ta[0]} ${ta[1]} C ${ta[0] + 4} ${ta[1] + u * 0.4}, ${fl[0] - 6} ${fl[1] - 6}, ${fl[0]} ${fl[1]}"/>`;
-        svg += '</svg>';
-
-        // カメラが見る点（回廊の左の壁ぎわ）。SVG の左上からのピクセル
-        const focus = z => { const q = P(0.3, 1.0, z); return [q[0] - minX, q[1] - minY]; };
-        const screens = G.map(g => ({ no: g.no, z: g.zB + 0.3 }));
-        const zStart = screens.length ? Math.min(screens[0].z - 0.6, E + 3) : 2;
-        const zEnd = Math.max(zStart + 1, L - 1.4);
-        return { html: svg, focus, screens, zStart, zEnd };
+        // 空の雲：タワーの高さに合わせて左右に散らす
+        const sky = $('#cs-sky');
+        if (sky) {
+            const r = rng(eps.length + 3), n = 3 + floors * 2;
+            let c = '';
+            for (let i = 0; i < n; i++) {
+                const side = i % 2, top = 4 + (i + r() * 0.6) / n * 86, size = 120 + r() * 150;
+                c += `<span class="tw-cloud" style="top:${f1(top)}%;${side ? 'right' : 'left'}:${f1(-4 + r() * 22)}%;width:${f1(size)}px">${cloud(r)}</span>`;
+            }
+            sky.innerHTML = c;
+        }
     }
 
     // ================================================================
@@ -510,13 +336,13 @@
             root.innerHTML = `<section class="cs-hall cs-hall--none"><div class="cs-lost"><p class="cs-lost__k">NO SCREENING</p><p>この上映は見つかりませんでした。</p><a class="cs-btn" href="../chance.html">ロビーに戻る</a></div></section>`;
             return;
         }
-        const w = pg.works[idx], st = statusOf(w), no = idx + 1, inTheater = no <= pg.screens;
+        const w = pg.works[idx], st = statusOf(w), no = idx + 1;
         const vid = ytId(w.youtube);
         const ptitle = project.title || 'ちゃんすシアター';
         document.title = `${w.title} — ${ptitle} — FUKURYU`;
         const md = document.querySelector('meta[name="description"]');
         if (md && w.desc) md.setAttribute('content', String(w.desc).slice(0, 110));
-        const room = inTheater ? `SCREEN ${no}` : 'ARCHIVE';
+        const room = `第${no}話`;
         const prev = pg.works[idx - 1], next = pg.works[idx + 1];
         const mats = (Array.isArray(w.materials) ? w.materials : []).filter(x => x && (x.src || ytId(x.youtube)));
 
@@ -562,10 +388,10 @@
                     ${vid ? `<div><dt>YouTube</dt><dd><a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener noreferrer">YouTube で見る ↗</a></dd></div>` : ''}
                 </dl>
             </div>
-            <nav class="cs-pn" aria-label="ほかのシアター">
-                ${prev ? `<a class="cs-pn__a" href="screen.html?w=${encodeURIComponent(prev.id)}"><small>← ${prev ? (idx <= pg.screens ? 'SCREEN ' + idx : 'ARCHIVE') : ''}</small>${esc(prev.title)}</a>` : '<span></span>'}
+            <nav class="cs-pn" aria-label="ほかの話">
+                ${prev ? `<a class="cs-pn__a" href="screen.html?w=${encodeURIComponent(prev.id)}"><small>← 第${idx}話</small>${esc(prev.title)}</a>` : '<span></span>'}
                 <a class="cs-pn__lobby" href="../chance.html">ロビーに戻る</a>
-                ${next ? `<a class="cs-pn__a cs-pn__a--next" href="screen.html?w=${encodeURIComponent(next.id)}"><small>${idx + 2 <= pg.screens ? 'SCREEN ' + (idx + 2) : 'ARCHIVE'} →</small>${esc(next.title)}</a>` : '<span></span>'}
+                ${next ? `<a class="cs-pn__a cs-pn__a--next" href="screen.html?w=${encodeURIComponent(next.id)}"><small>第${idx + 2}話 →</small>${esc(next.title)}</a>` : '<span></span>'}
             </nav>
         </section>`;
 

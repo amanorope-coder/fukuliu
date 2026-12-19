@@ -173,6 +173,11 @@
         .cr-item__im.is-waiting { background: var(--bg-soft); }
         /* ちゃんすシアター */
         .th-box { --ar: 1.778; width: 220px; position: relative; }
+        .th-door { width: 150px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 3px; background: #eceae1; overflow: hidden; }
+        .th-door img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; display: block; }
+        .th-door .mp-box__empty { font-size: 11px; color: var(--fg-mute); }
+        .th-item__im--door { aspect-ratio: 1 !important; background: #eceae1 !important; }
+        .th-item__im--door img { object-fit: contain !important; mix-blend-mode: multiply; }
         .th-box__yt { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 2px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 9.5px; }
         .th-sub { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; }
         .th-sub small { margin-left: 8px; font-weight: 500; font-size: 11px; color: var(--fg-mute); }
@@ -187,7 +192,7 @@
         .th-mat__ops button:disabled { opacity: .3; cursor: default; }
         .th-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .th-add input[type="url"], .th-add input[type="text"] { flex: 1 1 180px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 2px; font: 12.5px var(--sans); }
-        .th-item { display: grid; grid-template-columns: 70px 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 3px; background: #fff; cursor: pointer; }
+        .th-item { display: grid; grid-template-columns: 56px 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 3px; background: #fff; cursor: pointer; }
         .th-item:hover { border-color: var(--fg); }
         .th-item.is-editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
         .th-item__no { font: 700 10px/1.4 var(--sans); letter-spacing: .1em; color: var(--fg-mute); }
@@ -735,7 +740,7 @@ Enter → 改行
         <div class="nm">
             <div class="nm__panel">
                 <h2 id="th-heading">ちゃんすシアターに作品を足す</h2>
-                <p class="note">作品は新しい順に SCREEN 1, 2, 3… に入ります（日付のない「準備中」の作品がいちばん前）。シアターの数より多くなった古い作品は、ロビーの「過去の上映」に移ります。</p>
+                <p class="note">ロビーは「ドアのタワー」です。作品は公開日の古い順に第1話・第2話…となり、1話がドア1枚、3話で1階ぶん上に伸びます（日付のない「準備中」は最後）。ドアの絵は毎回アーティストが描いたものを入れてください。</p>
                 <div class="field"><label>題名</label><input type="text" id="th-title" maxlength="80" placeholder="例：鴨川の朝"></div>
                 <div class="nm__row">
                     <div class="field"><label>英題（任意）</label><input type="text" id="th-en" maxlength="80" placeholder="例：Morning at Kamo River"></div>
@@ -753,13 +758,24 @@ Enter → 改行
                 <div class="field"><label>作品について（任意）</label><textarea id="th-desc" rows="4" placeholder="改行はそのまま反映されます"></textarea></div>
                 <div class="field"><label>クレジット（任意・1行に1つ）</label><textarea id="th-credits" rows="3" placeholder="監督・作画　朴蒼樹&#10;音楽　〇〇"></textarea></div>
                 <div class="field">
+                    <label>ドアの絵（アーティストが描いたもの）</label>
+                    <div class="mp-pick">
+                        <div class="th-door" id="th-door"><span class="mp-box__empty">まだありません</span></div>
+                        <div>
+                            <label class="pf__btn pf__btn--main">画像を選ぶ<input type="file" accept="image/*" hidden onchange="thPickDoor(this)"></label>
+                            <button type="button" class="pf__btn" onclick="thClearDoor()">画像を外す</button>
+                            <p class="pf__hint" style="margin-top:8px">正方形の白い紙にドアが1枚描かれた絵（ドアは真ん中、下の端は紙の下から少し上）。白いところはタワーの壁に溶けて見えなくなるので、切り抜かなくて大丈夫です。透明な PNG でも白い紙に置いて保存します。入れなければ仮のドアが出ます。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="field">
                     <label>ポスター（任意）</label>
                     <div class="mp-pick">
                         <div class="mp-box th-box" id="th-box"><span class="mp-box__empty">画像なし</span></div>
                         <div>
                             <label class="pf__btn pf__btn--main">画像を選ぶ<input type="file" accept="image/*" hidden onchange="thPickPoster(this)"></label>
                             <button type="button" class="pf__btn" onclick="thClearPoster()">画像を外す</button>
-                            <p class="pf__hint" style="margin-top:8px">ロビーの扉の横・スクリーン・トップのカードに出ます。選ばなければ YouTube のサムネを使います。クリック／ドラッグで見せたい中心を決められます。</p>
+                            <p class="pf__hint" style="margin-top:8px">シアターのスクリーン・トップのカードに出ます。選ばなければ YouTube のサムネを使います。クリック／ドラッグで見せたい中心を決められます。</p>
                         </div>
                     </div>
                 </div>
@@ -789,15 +805,14 @@ Enter → 改行
             </div>
             <div class="nm__side">
                 <div class="nm__panel">
-                    <h2>上映中・準備中の作品</h2>
-                    <p class="note">ロビーと同じ順番です。押すと直せます。</p>
+                    <h2>話の一覧</h2>
+                    <p class="note">新しい話から。押すと直せます。</p>
                     <div class="th-list" id="th-list"><p class="edit-loading">読み込み中…</p></div>
                 </div>
                 <div class="nm__panel">
-                    <h2>シアターの設定</h2>
+                    <h2>設定</h2>
                     <div class="nm__row">
-                        <div class="field"><label>シアターの数</label><input type="number" id="th-screens" min="1" max="12" value="4"></div>
-                        <div class="field"><label>YouTube チャンネル（任意）</label><input type="url" id="th-channel" placeholder="https://www.youtube.com/@…"></div>
+                                                <div class="field"><label>YouTube チャンネル（任意）</label><input type="url" id="th-channel" placeholder="https://www.youtube.com/@…"></div>
                     </div>
                     <div class="nm__actions">
                         <button class="nm__reset" type="button" id="th-save-settings" onclick="saveTheaterSettings()">設定を保存</button>
@@ -1475,12 +1490,21 @@ async function deleteCur(i) {
 
 // ═══════════════════════════════════════════════════════════
 //  企画「ちゃんすシアター」：projects/chance/manifest.json の { screens, channel, works:[…] }
-//  作品 { id, title, en, status, date, youtube, poster, posterX, posterY, place, duration, desc, credits, materials:[{ kind, src | youtube, caption, w, h }] }
-//  画像は projects/chance/images/ 。並び（SCREEN 1, 2…）はロビーと同じ：日付のない準備中 → 日付の新しい順
+//  作品 { id, title, en, status, date, youtube, door, poster, posterX, posterY, place, duration, desc, credits, materials:[{ kind, src | youtube, caption, w, h }] }
+//  画像は projects/chance/images/ 。話の番号はロビー（ドアのタワー）と同じ：公開日の古い順に第1話から（thEpisodes）
 // ═══════════════════════════════════════════════════════════
 const TH_DIR = 'projects/chance';
 const TH_KINDS = [['drawing', 'ドローイング'], ['storyboard', '絵コンテ'], ['timesheet', 'タイムシート'], ['study', '習作'], ['other', 'その他']];
-const th = { data: { screens: 4, channel: '', works: [] }, editing: -1, poster: { blob: null, url: '', x: 50, y: 50, drop: false }, mats: [] };
+const th = { data: { screens: 4, channel: '', works: [] }, editing: -1, poster: { blob: null, url: '', x: 50, y: 50, drop: false }, door: { blob: null, url: '', drop: false }, mats: [] };
+// 話の番号：公開日の古い順に第1話から（日付のない準備中は最後）。ロビーのタワーと同じ
+function thEpisodes(works) {
+    const k = w => String(w.date || '').replace(/\D/g, '').slice(0, 8);
+    return works.map((w, i) => [w, i]).filter(([w]) => w && w.id && w.title).sort((a, b) => {
+        const da = k(a[0]), db = k(b[0]);
+        if (!da !== !db) return da ? -1 : 1;
+        return da.localeCompare(db) || a[1] - b[1];
+    });
+}
 function thYt(u) {
     u = String(u || '').trim();
     if (/^[\w-]{11}$/.test(u)) return u;
@@ -1488,14 +1512,6 @@ function thYt(u) {
     return m ? m[1] : '';
 }
 const thThumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-function thOrder(works) {
-    const k = w => String(w.date || '').replace(/\D/g, '').slice(0, 8);
-    return works.map((w, i) => [w, i]).filter(([w]) => w && w.id && w.title).sort((a, b) => {
-        const da = k(a[0]), db = k(b[0]);
-        if (!da !== !db) return da ? 1 : -1;
-        return db.localeCompare(da) || b[1] - a[1];
-    });
-}
 const thStatus = w => (w.status === 'soon' || !thYt(w.youtube)) ? 'soon' : 'showing';
 function thNorm(d) {
     d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
@@ -1559,6 +1575,43 @@ function thClearPoster() {
     Object.assign(th.poster, { blob: null, url: '', x: 50, y: 50, drop: true });
     thPosterBox();
 }
+// 白い紙の上に置いてから JPEG に（透明な PNG が黒くならないように）
+function compressOnWhite(file, maxPx = 1400, quality = 0.9) {
+    return new Promise((resolve, reject) => {
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const ratio = Math.min(1, maxPx / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.round(img.naturalWidth * ratio), h = Math.round(img.naturalHeight * ratio);
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+            c.toBlob(b => b ? resolve(b) : reject(new Error('圧縮に失敗しました')), 'image/jpeg', quality);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('画像の読み込みに失敗しました')); };
+        img.src = url;
+    });
+}
+function thDoorBox() {
+    const box = document.getElementById('th-door'), d = th.door;
+    const old = th.editing >= 0 ? th.data.works[th.editing] : null;
+    const src = d.url || (old && old.door && !d.drop ? mpSrc(old.door) : '');
+    box.innerHTML = src ? `<img src="${src}" alt="" onerror="mpRetry(this)" onload="mpLoaded(this)">` : '<span class="mp-box__empty">まだありません</span>';
+}
+async function thPickDoor(input) {
+    const file = input.files[0]; input.value = '';
+    if (!file) return;
+    try {
+        const blob = await compressOnWhite(file);
+        if (th.door.url) URL.revokeObjectURL(th.door.url);
+        Object.assign(th.door, { blob, url: URL.createObjectURL(blob), drop: false });
+        thDoorBox();
+    } catch (e) { alert(e.message); }
+}
+function thClearDoor() {
+    if (th.door.url) URL.revokeObjectURL(th.door.url);
+    Object.assign(th.door, { blob: null, url: '', drop: true });
+    thDoorBox();
+}
 function thMatsRender() {
     const box = document.getElementById('th-mats');
     const opts = k => TH_KINDS.map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${l}</option>`).join('');
@@ -1608,6 +1661,8 @@ function thAddStudy() {
 }
 function resetTheater(keepResult) {
     if (th.poster.url) URL.revokeObjectURL(th.poster.url);
+    if (th.door.url) URL.revokeObjectURL(th.door.url);
+    Object.assign(th.door, { blob: null, url: '', drop: false });
     th.mats.forEach(m => m.url && URL.revokeObjectURL(m.url));
     th.editing = -1; th.mats = [];
     Object.assign(th.poster, { blob: null, url: '', x: 50, y: 50, drop: false });
@@ -1618,25 +1673,22 @@ function resetTheater(keepResult) {
     if (!keepResult) { const r = document.getElementById('th-result'); r.className = 'result'; r.innerHTML = ''; }
     const ks = document.getElementById('th-mat-kind');
     if (!ks.options.length) ks.innerHTML = TH_KINDS.filter(([v]) => v !== 'study').map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-    thPosterBox(); thMatsRender(); thListRender();
+    thPosterBox(); thDoorBox(); thMatsRender(); thListRender();
 }
 function thListRender() {
     const box = document.getElementById('th-list');
-    const rows = thOrder(th.data.works), n = th.data.screens;
-    let html = '';
-    rows.forEach(([w, i], k) => {
-        if (k === n) html += '<p class="th-list__sep">ここから下は「過去の上映」</p>';
+    const rows = thEpisodes(th.data.works);
+    if (!rows.length) { box.innerHTML = '<p class="th-empty">まだ話がありません。左から第1話を足してください（タワーの1階・左のドアになります）。</p>'; return; }
+    box.innerHTML = rows.map(([w, i], k) => {
         const st = thStatus(w), id = thYt(w.youtube);
-        const im = w.poster ? mpSrc(w.poster) : id ? thThumb(id) : '';
-        html += `<div class="th-item${th.editing === i ? ' is-editing' : ''}" onclick="editTheater(${i})">
-            <span class="th-item__no">${k < n ? `SCREEN<b>${k + 1}</b>` : '過去'}</span>
-            <span class="th-item__im">${im ? `<img src="${escHTML(im)}" alt="" loading="lazy" style="object-position:${w.posterX ?? 50}% ${w.posterY ?? 50}%" onerror="mpRetry(this)" onload="mpLoaded(this)">` : ''}</span>
-            <span><span class="th-item__t">${escHTML(w.title)}</span><span class="th-item__m">${st === 'showing' ? '<b>上映中</b>' : '準備中'}　${escHTML([w.date, (w.materials || []).length ? `資料 ${(w.materials || []).length}点` : ''].filter(Boolean).join('　'))}</span></span>
+        const im = w.door ? mpSrc(w.door) : w.poster ? mpSrc(w.poster) : id ? thThumb(id) : '';
+        return `<div class="th-item${th.editing === i ? ' is-editing' : ''}" onclick="editTheater(${i})">
+            <span class="th-item__no">第<b>${k + 1}</b>話</span>
+            <span class="th-item__im${w.door ? ' th-item__im--door' : ''}">${im ? `<img src="${escHTML(im)}" alt="" loading="lazy" onerror="mpRetry(this)" onload="mpLoaded(this)">` : ''}</span>
+            <span><span class="th-item__t">${escHTML(w.title)}</span><span class="th-item__m">${st === 'showing' ? '<b>上映中</b>' : '準備中'}　${escHTML([w.date, w.door ? '' : 'ドアの絵なし', (w.materials || []).length ? `資料 ${(w.materials || []).length}点` : ''].filter(Boolean).join('　'))}</span></span>
             <button class="cr-item__del" type="button" onclick="event.stopPropagation();deleteTheater(${i})">削除</button>
         </div>`;
-    });
-    for (let k = rows.length; k < n; k++) html += `<p class="th-empty">SCREEN ${k + 1}　空き（ロビーでは「準備中」）</p>`;
-    box.innerHTML = html;
+    }).reverse().join('');
 }
 async function loadTheaterList() {
     const box = document.getElementById('th-list');
@@ -1644,7 +1696,6 @@ async function loadTheaterList() {
     try {
         const token = getToken();
         th.data = token ? (await readTheater(token)).data : thNorm(await fetch('../' + TH_DIR + '/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}));
-        document.getElementById('th-screens').value = th.data.screens;
         document.getElementById('th-channel').value = th.data.channel;
         thListRender();
     } catch (e) { box.innerHTML = `<p class="edit-loading">読み込みに失敗しました: ${escHTML(e.message)}</p>`; }
@@ -1664,7 +1715,7 @@ function editTheater(i) {
     document.getElementById('th-status').value = w.status === 'soon' ? 'soon' : 'showing';
     document.getElementById('th-heading').textContent = `「${w.title}」を直す`;
     document.getElementById('th-publish').querySelector('span:last-child').textContent = '直して保存';
-    thPosterBox(); thMatsRender(); thListRender();
+    thPosterBox(); thDoorBox(); thMatsRender(); thListRender();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 const thFind = (works, old) => works.findIndex(w => w.id === old.id);
@@ -1695,6 +1746,12 @@ async function publishTheater() {
             await ghPutBinary(poster, token, `ちゃんすシアター：「${title}」のポスター`, await blobToBase64(th.poster.blob));
             mpLocal[poster] = URL.createObjectURL(th.poster.blob);
         }
+        let door = old && old.door && !th.door.drop ? old.door : '';
+        if (th.door.blob) {
+            door = `${TH_DIR}/images/${id}-door-${stamp}.jpg`;
+            await ghPutBinary(door, token, `ちゃんすシアター：「${title}」のドアの絵`, await blobToBase64(th.door.blob));
+            mpLocal[door] = URL.createObjectURL(th.door.blob);
+        }
         const materials = [];
         let n = 0;
         for (const m of th.mats) {
@@ -1719,6 +1776,7 @@ async function publishTheater() {
         const date = v('th-date') || (status === 'soon' ? '' : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
         const opt = { en: v('th-en'), date: fmtDate(date), youtube, place: v('th-place'), duration: v('th-duration'), desc: document.getElementById('th-desc').value.trim(), credits: document.getElementById('th-credits').value.trim() };
         Object.keys(opt).forEach(k => { if (opt[k]) entry[k] = opt[k]; });
+        if (door) entry.door = door;
         if (poster) Object.assign(entry, { poster, posterX: th.poster.x, posterY: th.poster.y });
         if (materials.length) entry.materials = materials;
         const { raw, data, sha } = await readTheater(token);
@@ -1731,11 +1789,11 @@ async function publishTheater() {
         await ghPut(TH_DIR + '/manifest.json', token, `ちゃんすシアター：${editing ? `「${title}」を修正` : `「${title}」を追加`}`, JSON.stringify(out, null, 2), sha);
         // 差し替えた・外した前の画像は消す
         if (old) {
-            const keep = new Set([poster, ...materials.map(m => m.src)].filter(Boolean));
-            await thDropFiles([old.poster, ...(old.materials || []).map(m => m.src)].filter(p => p && !keep.has(p)), token, 'ちゃんすシアター：使わなくなった画像を削除');
+            const keep = new Set([door, poster, ...materials.map(m => m.src)].filter(Boolean));
+            await thDropFiles([old.door, old.poster, ...(old.materials || []).map(m => m.src)].filter(p => p && !keep.has(p)), token, 'ちゃんすシアター：使わなくなった画像を削除');
         }
         result.className = 'result result--success is-visible';
-        result.innerHTML = `✓ <strong>${editing ? '直しました' : '追加しました'}。</strong> 反映まで1〜2分。 <a href="${SITE}projects/chance/screen.html?w=${encodeURIComponent(id)}" target="_blank">シアターで見る →</a>　<a href="${SITE}projects/chance.html" target="_blank">ロビー →</a>`;
+        result.innerHTML = `✓ <strong>${editing ? '直しました' : '追加しました'}。</strong> 反映まで1〜2分。 <a href="${SITE}projects/chance/screen.html?w=${encodeURIComponent(id)}" target="_blank">シアターで見る →</a>　<a href="${SITE}projects/chance.html" target="_blank">ドアのタワー →</a>`;
         resetTheater(true);
         loadTheaterList();
     } catch (e) {
@@ -1748,13 +1806,13 @@ async function deleteTheater(i) {
     if (!w) return;
     const token = getToken();
     if (!token) { alert('削除するには投稿キーが必要です。'); return; }
-    if (!confirm(`「${w.title}」をちゃんすシアターから削除しますか？\nポスターと資料の画像も消えます。`)) return;
+    if (!confirm(`「${w.title}」をちゃんすシアターから削除しますか？\nドアの絵・ポスター・資料の画像も消えます。\n（あとの話の番号がひとつずつ繰り上がります）`)) return;
     try {
         const { raw, data, sha } = await readTheater(token);
         const works = data.works.filter(x => x.id !== w.id);
         const out = Object.assign({}, raw, { screens: data.screens, channel: data.channel, works });
         await ghPut(TH_DIR + '/manifest.json', token, `ちゃんすシアター：「${w.title}」を削除`, JSON.stringify(out, null, 2), sha);
-        await thDropFiles([w.poster, ...(w.materials || []).map(m => m.src)], token, 'ちゃんすシアター：画像を削除');
+        await thDropFiles([w.door, w.poster, ...(w.materials || []).map(m => m.src)], token, 'ちゃんすシアター：画像を削除');
         if (th.editing === i) resetTheater();
         loadTheaterList();
     } catch (e) { alert('削除に失敗しました: ' + e.message); }
@@ -1762,15 +1820,13 @@ async function deleteTheater(i) {
 async function saveTheaterSettings() {
     const token = getToken();
     if (!token) { alert('投稿キーを入力してください。'); return; }
-    const screens = parseInt(document.getElementById('th-screens').value, 10);
     const channel = document.getElementById('th-channel').value.trim();
-    if (!(screens >= 1 && screens <= 12)) { alert('シアターの数は 1〜12 で入れてください。'); return; }
     if (channel && !/^https?:\/\/\S+$/.test(channel)) { alert('チャンネルは https:// から始まるURLで入れてください。'); return; }
     const msg = document.getElementById('th-settings-msg'), btn = document.getElementById('th-save-settings');
     btn.disabled = true; msg.textContent = '保存中…';
     try {
         const { raw, data, sha } = await readTheater(token);
-        const out = Object.assign({}, raw, { screens, channel, works: data.works });
+        const out = Object.assign({}, raw, { channel, works: data.works });
         await ghPut(TH_DIR + '/manifest.json', token, 'ちゃんすシアター：設定を変更', JSON.stringify(out, null, 2), sha);
         msg.textContent = '✓ 保存しました（反映まで1〜2分）';
         loadTheaterList();

@@ -342,9 +342,10 @@ Supabase（無料tier）を使って全ユーザーが同じカウントを見�
 
 - アニメーター・朴蒼樹の企画。要件の詳細は `docs/chance-theater.md`
 - `projects/manifest.json` の `type: "theater"`（id `chance`）。トップの企画層では横いっぱいの「映画館のカード」になる（ふだんは暗く、カーソル／スマホは画面に入ると明かりがつき、最新の上映作がスクリーンに映る）
-- ロビー `projects/chance.html`：街の映画館のサイトの形（案内の帯／上映作品［上映中・近日上映］／上映スケジュール／料金／過去の上映／当館について）。館名の下はホワイエの回廊（吹抜屋台。屋根なし。扉は左の壁だけで、壁から凹んだところに入口の方を向いた斜めの壁・クッションの棚・赤い両開きの扉・「SCREEN n」の看板。扉の右の壁に横長の上映バナー）。ページをスクロールすると回廊が画面に貼りついたまま右斜め上へ奥まで進み、奥まで行くとページの続きへ（右下にいま前にいるスクリーンの案内とフロア案内）。新しい作品から SCREEN 1, 2…（日付のない準備中が先頭）。数より多い古い作品は「過去の上映」
+- ロビー `projects/chance.html`：**ドアのタワー**（2026-12 刷新。集合住宅の形）。1話＝ドア1枚、3話で1階ぶん上に伸びる（1階の左から埋まる）。公開日の古い順に第1話・第2話…（日付のない準備中は最後）。上に題の帯 → タワー（空と雲・外階段・屋上の看板と給水タンク・地面の自転車）→ 話の一覧（新しい順）→ このシアターについて
+- 絵は朴蒼樹さんのテイスト（少し震えた手描きの黒い線・べた塗り・マーカーの影）で chance.js が SVG で描く（`floorArt` / `roofArt` / `groundArt` / `cloud`、揺れは階・話の番号から決まるので毎回同じ）。ドアの絵は作品の `door`（アーティストが描いた正方形の白い紙の絵、ドアの下の端は紙の下から約7%）。白い紙は `mix-blend-mode: multiply` で壁に溶ける。`door` がなければ仮のドア（`draftDoor`）。最新の上映作に「NEW」、準備中に「近日」の札、ホバーで吹き出し（第N話・題）
 - chance.css / chance.js を変えたら、chance.html と chance/screen.html の `?v=` の数字を1つ上げる
-- シアター `projects/chance/screen.html?w=作品のid`：スクリーンで YouTube を再生（押してから読み込む）、拡大・全画面、右下の「この作品の資料」から資料の一覧と大きく見る
-- データ `projects/chance/manifest.json`（`screens` シアターの数 / `channel` / `works`）。作品は `id` / `title` / `en` / `status`（showing・soon）/ `date` / `youtube` / `poster`・`posterX`・`posterY` / `place` / `duration` / `desc` / `credits` / `materials`（`kind`: drawing・storyboard・timesheet・study・other、`src` か `youtube`、`caption`、`w`・`h`）。画像は `projects/chance/images/`
+- シアター `projects/chance/screen.html?w=作品のid`：暗い館内のまま。見出しは「第N話」、前後は話の順。スクリーンで YouTube を再生（押してから読み込む）、拡大・全画面、右下の「この作品の資料」から資料の一覧と大きく見る
+- データ `projects/chance/manifest.json`（`channel` / `works`。`screens` はもう使わない）。作品は `id` / `title` / `en` / `status`（showing・soon）/ `date` / `youtube` / `door` / `poster`・`posterX`・`posterY` / `place` / `duration` / `desc` / `credits` / `materials`（`kind`: drawing・storyboard・timesheet・study・other、`src` か `youtube`、`caption`、`w`・`h`）。画像は `projects/chance/images/`
 - 見た目とうごきは `projects/chance/chance.css` / `chance.js`（ロビーとシアター共通）
-- 記事メーカー（`tools/submit.html`）の「🎬 ちゃんすシアター」タブで作品・資料の追加・修正・削除と、シアターの数・チャンネルの設定
+- 記事メーカー（`tools/submit.html`）の「🎬 ちゃんすシアター」タブで作品（ドアの絵・ポスター・資料）の追加・修正・削除と、チャンネルの設定。ドアの絵は白い紙に置いて JPEG で保存（透明 PNG も可）
