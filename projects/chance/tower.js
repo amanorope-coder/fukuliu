@@ -204,7 +204,7 @@ window.ChanceTower = (function () {
         const floors = Math.max(1, Math.ceil((filled + (filled % PER === 0 ? 1 : 0)) / PER));   // いっぱいなら次の階を建てておく
         const pos = (cx) => `left:${f1((cx - DOOR_S / 2) / FW * 100)}%;top:${f1((FLOOR_Y - DOOR_S * 0.93) / FH * 100)}%;width:${f1(DOOR_S / FW * 100)}%`;
         const plate = (cx, no) => `<span class="tw-plate" style="left:${f1((cx + 50) / FW * 100)}%;top:${f1(72 / FH * 100)}%;width:${f1(28 / FW * 100)}%;height:${f1(17 / FH * 100)}%" aria-hidden="true"><b>${no}</b></span>`;
-        const pic = (src, no) => `<span class="tw-door__pic">${src ? `<img src="${esc(root + src)}" alt="" loading="lazy">` : draftDoor(no)}</span>`;
+        const pic = (src, no) => `<span class="tw-door__pic">${src ? `<img src="${esc(root + src)}" data-door alt="" loading="lazy">` : draftDoor(no)}</span>`;
         let html = `<div class="tw-roof">${roofArt(o.en || 'CHANSU THEATER', o.ja || 'ちゃんすシアター')}</div>`;
         let n = 0;
         for (let f = floors - 1; f >= 0; f--) {
@@ -252,5 +252,46 @@ window.ChanceTower = (function () {
         }
         return c;
     }
-    return { build, clouds, episodes, statusOf, stockOf, draftDoor, ytId, PER };
+    // ドアの絵の白い紙を透明に（img[data-door]）。
+    // ふだんは乗算で壁に溶かしているが、ドアが動く（押す・跳ねる）あいだは乗算が効かなくなるブラウザがあり、
+    // 白い四角が見えてしまう。そこで白いところを透き通らせた絵を作って差し替える（線や色はそのまま）
+    const clean = new Map();
+    function paperless(src) {
+        if (clean.has(src)) return clean.get(src);
+        const job = new Promise((res, rej) => {
+            const im = new Image();
+            im.onload = () => {
+                try {
+                    const k = Math.min(1, 720 / Math.max(im.naturalWidth, im.naturalHeight));
+                    const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+                    const c = document.createElement('canvas'); c.width = w; c.height = h;
+                    const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+                    const d = g.getImageData(0, 0, w, h), p = d.data;
+                    for (let i = 0; i < p.length; i += 4) {
+                        const r = p[i], gg = p[i + 1], b = p[i + 2];
+                        const a = 1 - Math.min(r, gg, b) / 255;            // 白からどれだけ離れているか
+                        if (a <= 0.03) { p[i + 3] = 0; continue; }          // 紙（ほぼ白）は透明
+                        // 白い紙の上に重ねたときに同じ色になるよう、色を濃くして透明度をつける
+                        p[i] = Math.round(255 - (255 - r) / a); p[i + 1] = Math.round(255 - (255 - gg) / a); p[i + 2] = Math.round(255 - (255 - b) / a);
+                        p[i + 3] = Math.round(255 * Math.min(1, (a - 0.03) / 0.97));
+                    }
+                    g.putImageData(d, 0, 0);
+                    c.toBlob(bl => bl ? res(URL.createObjectURL(bl)) : rej(), 'image/png');
+                } catch (e) { rej(e); }
+            };
+            im.onerror = rej;
+            im.src = src;
+        });
+        job.catch(() => clean.delete(src));
+        clean.set(src, job);
+        return job;
+    }
+    function clearPaper(scope) {
+        (scope || document).querySelectorAll('img[data-door]').forEach(img => {
+            const src = img.getAttribute('src');
+            if (!src || src.startsWith('blob:')) return;
+            paperless(src).then(u => { if (img.getAttribute('src') === src) { img.src = u; img.classList.add('is-clear'); } }, () => {});
+        });
+    }
+    return { build, clouds, clearPaper, episodes, statusOf, stockOf, draftDoor, ytId, PER };
 })();

@@ -110,12 +110,13 @@
             const no = eps.indexOf(w) + 1, st = statusOf(w);
             const meta = [w.date ? (st === 'showing' ? w.date : w.date + ' 公開予定') : '', w.place, w.duration ? `${w.duration}` : ''].filter(Boolean).map(esc).join('　');
             return `<li><a class="tw-ep" href="${screenUrl(w, true)}" data-w="${esc(w.id)}">
-                <span class="tw-ep__im">${doorSrc(w) ? `<img class="tw-ep__door" src="${esc(doorSrc(w))}" alt="" loading="lazy">` : posterImg(w, '', false) || draftDoor(no)}</span>
+                <span class="tw-ep__im">${doorSrc(w) ? `<img class="tw-ep__door" src="${esc(doorSrc(w))}" data-door alt="" loading="lazy">` : posterImg(w, '', false) || draftDoor(no)}</span>
                 <span class="tw-ep__no">第<b>${no}</b>話<i class="tw-st tw-st--${st}">${st === 'showing' ? '上映中' : '近日'}</i></span>
                 <span class="tw-ep__t">${esc(w.title)}</span>
                 ${meta ? `<span class="tw-ep__m">${meta}</span>` : ''}
             </a></li>`;
         }).join('') : `<li class="tw-none">${stock.length ? `第1話のドアはもうできています（タワーの1階）。公開までもう少しお待ちください。` : '最初の話を準備しています。ドアが1枚できたら、ここに並びます。'}</li>`;
+        if (list) ChanceTower.clearPaper(list);
     }
 
     function tower(data, en, ja) {
@@ -125,6 +126,7 @@
         host.innerHTML = t.html;
         const sky = $('#cs-sky');
         if (sky) sky.innerHTML = ChanceTower.clouds(t.eps.length + 3, 3 + t.floors * 2);
+        ChanceTower.clearPaper(host);
     }
 
     // 画面いっぱいのプレーヤー（ロビー）

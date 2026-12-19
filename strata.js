@@ -299,6 +299,7 @@
             </a>`;
         }).join('') : '<p class="empty">準備中です。</p>';
         watchTheater(box);
+        if (window.ChanceTower && ChanceTower.clearPaper) ChanceTower.clearPaper(box);
         afterRender();
     }
 
