@@ -13,6 +13,8 @@
     const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
     const NS = 'http://www.w3.org/2000/svg';
     const ROOT = document.body.dataset.root != null ? document.body.dataset.root : '../';
+    // 写真の共通トーン（photo-tone.js）
+    if (!document.getElementById('fk-photo-tone')) { const t = document.createElement('script'); t.src = ROOT + 'photo-tone.js?v=2'; document.head.appendChild(t); }
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const CATS = { essay: 'エッセイ', critique: '批評', blog: 'ブログ', art: '美術', interview: 'インタビュー', dialogue: '対談', review: '展示レビュー' };
     const CAT_EN = { essay: 'ESSAY', critique: 'CRITIQUE', blog: 'BLOG', art: 'ART', interview: 'INTERVIEW', dialogue: 'DIALOGUE', review: 'REVIEW' };
